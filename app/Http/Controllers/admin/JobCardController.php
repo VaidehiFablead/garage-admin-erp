@@ -408,8 +408,17 @@ class JobCardController extends Controller
 
         $gst = TaxRate::where('status', 'active')->where('isDeleted', 0)->get();
 
-
-
+        $isInvoiceMode = $request->query('mode') === 'invoice';
+        $nextBillNo = '';
+        if ($isInvoiceMode) {
+            $lastSequential = JobCard::where('subbranch_id', $branchId)
+                ->where('bill_no', 'like', '#%')
+                ->where('isDeleted', 0)
+                ->orderByRaw('CAST(SUBSTRING(bill_no, 2) AS UNSIGNED) DESC')
+                ->first();
+            $lastBillNum = $lastSequential ? (int) ltrim($lastSequential->bill_no, '#') : 0;
+            $nextBillNo = '#' . str_pad($lastBillNum + 1, 6, '0', STR_PAD_LEFT);
+        }
 
         return view('job-card/create', compact(
             'carModel',
@@ -418,7 +427,9 @@ class JobCardController extends Controller
             'customers',
             'labourService',
             'parts',
-            'gst'
+            'gst',
+            'isInvoiceMode',
+            'nextBillNo'
         ));
     }
 

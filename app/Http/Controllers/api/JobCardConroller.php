@@ -128,6 +128,7 @@ class JobCardConroller extends Controller
             return [
                 'id' => $jobCard->id,
                 'job_card_number' => $jobCard->job_card_number,
+                'bill_no' => $jobCard->bill_no,
                 'type' => $jobCard->type,
                 'date_formatted' => $jobCard->date ? Carbon::parse($jobCard->date)->format('d-m-Y') : '-',
                 'quotation_status' => $jobCard->quotation_status, // <-- ADD THIS
