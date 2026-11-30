@@ -1016,9 +1016,9 @@ class JobCardController extends Controller
             ]);
         }
 
-        if ($jobCard) {
+        if ($jobCard && !empty($jobCard->is_invoice)) {
             try {
-                $this->sendJobCardWhatsApp($jobCard, (bool) $jobCard->is_invoice, true);
+                $this->sendJobCardWhatsApp($jobCard, true, true);
             } catch (\Throwable $waEx) {
                 Log::warning('JobCard store WhatsApp send failed (non-blocking): ' . $waEx->getMessage(), [
                     'job_card_id' => $jobCard->id,
@@ -1267,6 +1267,16 @@ class JobCardController extends Controller
                         'date' => now(),
                     ]);
                 }
+            }
+        }
+
+        if ($request->input('action') === 'convert_invoice') {
+            try {
+                $this->sendJobCardWhatsApp($jobCard->fresh(), true, true);
+            } catch (\Throwable $waEx) {
+                Log::warning('JobCard convert-to-invoice WhatsApp send failed (non-blocking): ' . $waEx->getMessage(), [
+                    'job_card_id' => $jobCard->id,
+                ]);
             }
         }
 
