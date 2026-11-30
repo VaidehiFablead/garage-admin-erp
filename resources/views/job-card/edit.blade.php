@@ -704,7 +704,8 @@
                         {{-- LABOUR TAB --}}
                         <div class="tab-pane fade show active" id="labour">
                             <div class="row">
-                                <div class="col-md-4">
+                                @include('job-card.partials.labour_search_bar')
+                                <div class="col-md-4 d-none">
                                     <select id="labourSelect" class="form-control mb-3 select2" multiple {{ empty($labourService) ? 'disabled' : '' }}>
                                         @if (empty($labourService))
                                             <option value="">No labour services found</option>
@@ -1734,7 +1735,7 @@
             $(document).on("keydown", ".rate-input", function (e) {
                 if (e.key === "Tab" && !e.shiftKey) {
                     e.preventDefault(); // stop normal tabbing
-                    $("#labourSelect").select2("open"); // jump back to dropdown
+                    $("#labourSearchInput").focus(); // jump back to search bar
                 }
             });
 
