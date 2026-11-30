@@ -58,7 +58,7 @@
                     $canInventory = tenant_has_module(['Inventory', 'ERP']) && tenant_has_sub_module('Inventory', 'Inventory') && app('hasPermission')(15, 'view');
 
                     $showErpSection = tenant_has_module(['ERP', 'All Masters', 'Job Card', 'Daily Register', 'Purchase', 'Vendor', 'Inventory', 'Sales', 'Sales & Bills', 'Sales and Orders']) && (
-                        $canAllMasters || ($isMainBranch ? $canJobCard : $canSales) || $canDailyRegister || $canPurchase || $canVendor || $canInventory
+                        $canAllMasters || $canJobCard || $canDailyRegister || $canPurchase || $canVendor || $canInventory
                     );
 
                     // CRM Submodules
@@ -250,9 +250,9 @@
                                 </li>
                             @endif
 
-                            <!-- Job Card (Main Branch Only) -->
+                            <!-- Job Card -->
                             @if ($canJobCard)
-                                <li class="submenu sidebar-jobcard-menu" style="{{ $isMainBranch ? '' : 'display: none !important;' }}">
+                                <li class="submenu sidebar-jobcard-menu">
                                     <a href="javascript:void(0);" class="{{ request()->routeIs(['job_card.*']) ? 'active subdrop' : '' }}">
                                         <i class="fa fa-file-invoice"></i>
                                         <span>Job Card</span>
@@ -277,9 +277,9 @@
                                 </li>
                             @endif
 
-                            <!-- Sales (Sub Admin Branch Only) -->
-                            @if ($canSales)
-                                <li class="submenu sidebar-sales-menu" style="{{ !$isMainBranch ? '' : 'display: none !important;' }}">
+                            <!-- Sales -->
+                            @if ($canSales && !$canJobCard)
+                                <li class="submenu sidebar-sales-menu">
                                     <a href="javascript:void(0);" class="{{ request()->routeIs(['sales.*', 'salesreturn.*']) ? 'active subdrop' : '' }}">
                                         <i class="fa fa-shopping-cart"></i>
                                         <span>Sales</span>
@@ -1139,14 +1139,10 @@
             });
         }
 
-        // Branch-based sidebar toggle (Main Branch -> Job Card, Sub Branch -> Sales)
+        // Ensure Job Card stays visible across all branches
         function syncBranchSidebar() {
-            var subAdminId = localStorage.getItem('selectedSubAdminId');
-            var isMain = !subAdminId || subAdminId === "1";
             var jc = document.querySelectorAll('.sidebar-jobcard-menu');
-            var sl = document.querySelectorAll('.sidebar-sales-menu');
-            jc.forEach(function(el) { el.style.setProperty('display', isMain ? '' : 'none', 'important'); });
-            sl.forEach(function(el) { el.style.setProperty('display', !isMain ? '' : 'none', 'important'); });
+            jc.forEach(function(el) { el.style.removeProperty('display'); });
         }
         syncBranchSidebar();
     });
