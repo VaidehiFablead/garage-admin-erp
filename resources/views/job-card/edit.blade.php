@@ -506,15 +506,29 @@
                                     <select name="customer" id="customer"
                                         class="form-control select2-customer @error('customer') is-invalid @enderror">
                                         <option value="">Select or Add Customer</option>
+                                        @php
+                                            $customerMatched = false;
+                                        @endphp
                                         @foreach ($customers as $customer)
+                                            @php
+                                                $isSelected = (string) $jobCard->customer_id === (string) $customer->id;
+                                                if ($isSelected) {
+                                                    $customerMatched = true;
+                                                }
+                                            @endphp
                                             <option value="{{ $customer->id }}" 
                                                 data-gst="{{ $customer->gst_num ?? '' }}"
                                                 data-phone="{{ $customer->phone ?? '' }}"
                                                 data-address="{{ $customer->details->address ?? '' }}"
-                                                {{ $jobCard->customer_id == $customer->id ? 'selected' : '' }}>
+                                                {{ $isSelected ? 'selected' : '' }}>
                                                 {{ $customer->name }}
                                             </option>
                                         @endforeach
+                                        @if (!$customerMatched && !empty($jobCard->customer_name))
+                                            <option value="{{ $jobCard->customer_id ?: $jobCard->customer_name }}" selected>
+                                                {{ $jobCard->customer_name }}
+                                            </option>
+                                        @endif
                                     </select>
 
                                     @error('customer')
@@ -1266,24 +1280,10 @@
         function loadExistingData() {
             // console.log('Loading existing data...');
             
-            // Load vehicle details if vehicle is already selected
-            const selectedVehicle = $('#vehicle_number').val();
-            if (selectedVehicle) {
-                // console.log('Vehicle already selected:', selectedVehicle);
-                // Populate vehicle details: call fetchVehicleData if available, otherwise trigger select2 with params
-                if (typeof fetchVehicleData === 'function') {
-                    try { fetchVehicleData(selectedVehicle); } catch (err) { console.warn('fetchVehicleData error', err); }
-                } else {
-                    $('#vehicle_number').trigger({ type: 'select2:select', params: { data: { id: selectedVehicle } } });
-                }
-            }
-            
-            // Load customer details if customer is already selected
+            // Keep existing saved vehicle & customer details intact on edit page load
             const selectedCustomer = $('#customer').val();
             if (selectedCustomer) {
-                // console.log('Customer already selected:', selectedCustomer);
-                // Trigger customer selection to populate details
-                $('#customer').trigger('change');
+                $('#customer').trigger('change.select2');
             }
             
             // Load labour details - handle object format with numeric keys
