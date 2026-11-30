@@ -2502,40 +2502,42 @@ $(document).on('click', '.btn-delete-part', function () {
                 }
             }
 
-            function fetchVehicleData(vehicleNumber) {
+            function fetchVehicleData(vehicleNumber, skipDetailOverwrite = false) {
     if (!vehicleNumber) return;
 
-    // Fetch vehicle details (AJAX)
-    $.ajax({
-        url: "{{ route('job_card.search_vehicle') }}",
-        dataType: 'json',
-        type: 'GET',
-        data: { q: vehicleNumber },
-        success: function (data) {
-            // console.log(data);
-            if (data.exact) {
-                updateVehicleDetails(data.vehicle);
+    if (!skipDetailOverwrite) {
+        // Fetch vehicle details (AJAX)
+        $.ajax({
+            url: "{{ route('job_card.search_vehicle') }}",
+            dataType: 'json',
+            type: 'GET',
+            data: { q: vehicleNumber },
+            success: function (data) {
+                // console.log(data);
+                if (data.exact) {
+                    updateVehicleDetails(data.vehicle);
 
-                // ✅ Auto-select customer also
-                if (data.vehicle.customer_id) {
-                    $('#customer')
-                        .val(data.vehicle.customer_id)
-                        .trigger('change')
-                        .trigger({
-                            type: 'select2:select',
-                            params: { data: { text: $("#customer option:selected").text() } }
-                        });
+                    // ✅ Auto-select customer also
+                    if (data.vehicle.customer_id) {
+                        $('#customer')
+                            .val(data.vehicle.customer_id)
+                            .trigger('change')
+                            .trigger({
+                                type: 'select2:select',
+                                params: { data: { text: $("#customer option:selected").text() } }
+                            });
+                    }
+                } else {
+                    $('#vehicleDetails').html('<span class="text-muted">New vehicle — please fill details manually.</span>');
+                    $('#chassis_no, #engine_no, #due_km_hours, #due_km').val('');
+                    $('#model_make').val(null).trigger('change.select2');
                 }
-            } else {
-                $('#vehicleDetails').html('<span class="text-muted">New vehicle — please fill details manually.</span>');
-                $('#chassis_no, #engine_no, #due_km_hours, #due_km').val('');
-                $('#model_make').val(null).trigger('change.select2');
+            },
+            error: function () {
+                $('#vehicleDetails').html('<span class="text-danger">Error fetching vehicle details.</span>');
             }
-        },
-        error: function () {
-            $('#vehicleDetails').html('<span class="text-danger">Error fetching vehicle details.</span>');
-        }
-    });
+        });
+    }
 
     // Fetch vehicle history
     $.ajax({
@@ -2591,11 +2593,11 @@ $('#vehicle_number').on('select2:select', function (e) {
     fetchVehicleData(vehicleNumber);
 });
 
-// ✅ On page load (if already selected)
+// ✅ On page load (load history only, do not overwrite saved customer or vehicle details)
 $(document).ready(function () {
     const initialVehicle = $('#vehicle_number').val();
     if (initialVehicle) {
-        fetchVehicleData(initialVehicle);
+        fetchVehicleData(initialVehicle, true);
     }
     // After vehicle fetch function is available, load existing labour/parts data
     if (typeof loadExistingData === 'function') {
