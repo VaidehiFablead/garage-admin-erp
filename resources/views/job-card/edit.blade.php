@@ -625,7 +625,7 @@
                                     style="white-space: nowrap; min-width: 120px;">Technician</label>
                                 <div class="flex-grow-1">
                                     <select name="technician" id="technician"
-                                        class="form-control @error('technician') is-invalid @enderror">
+                                        class="form-control @error('technician') is-invalid @enderror" required>
                                         <option value="">Select Technician</option>
                                         @if ($technicians->isNotEmpty())
                                             @foreach ($technicians as $tech)
