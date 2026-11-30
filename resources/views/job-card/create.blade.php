@@ -1150,6 +1150,10 @@
 
                     @include('job-card.partials.vehicle_photos')
 
+                    @if (!empty($isInvoiceMode))
+                        @include('job-card.partials.invoice_payment_panel')
+                    @endif
+
                     <hr>
                     {{-- Submit --}}
                     <div class="text-end d-flex justify-content-end flex-wrap gap-2">
@@ -1392,6 +1396,10 @@
                 return false;
             }
 
+            if (typeof window.syncInvoicePaymentPanel === 'function') {
+                window.syncInvoicePaymentPanel();
+            }
+
             let withservices = $("input[name='gst']:checked").val() === "yes";
             let formData = new FormData(this);
 
@@ -1401,8 +1409,10 @@
                 formData.set('type', hiddenType);
             }
 
-            // Ensure grand_total uses the "This Payment" field value
-            const thisPayment = $('#grand_total_form').val();
+            // Ensure grand_total uses the computed grand total in invoice mode or "This Payment" field
+            const thisPayment = isInvoiceMode
+                ? ($('#grand_total_summary').val() || '0')
+                : $('#grand_total_form').val();
             if (thisPayment) {
                 formData.set('grand_total', thisPayment);
             }
