@@ -2207,7 +2207,8 @@ class JobCardController extends Controller
                 $branchId,
                 $phone,
                 $vars,
-                is_array($invoiceMeta) ? $invoiceMeta : null
+                is_array($invoiceMeta) ? $invoiceMeta : null,
+                true
             );
 
             $pdfOk = !empty($res['pdf']) || collect($res['results'] ?? [])->contains(fn ($r) => !empty($r['pdf']));
@@ -2263,6 +2264,33 @@ class JobCardController extends Controller
             $template->language ?: 'en',
             $extra
         );
+
+        // If template with header document failed, retry template without extra and send document separately
+        if (empty($res['success']) && !empty($extra)) {
+            $resWithoutHeader = WhatsAppService::sendTemplateMessage(
+                $branchId,
+                $phone,
+                trim($template->name),
+                [
+                    $customerName,
+                    (string) ($jobCard->job_card_number ?? $jobCard->id),
+                    number_format((float) ($jobCard->total_subtotal_amount ?? 0), 2),
+                ],
+                $template->language ?: 'en'
+            );
+            if (!empty($resWithoutHeader['success'])) {
+                $res = $resWithoutHeader;
+                if ($fileUrl !== '') {
+                    WhatsAppService::sendDocumentMessage(
+                        $branchId,
+                        $phone,
+                        $fileUrl,
+                        $fileName,
+                        'Job Card - ' . ($jobCard->job_card_number ?? $jobCard->id)
+                    );
+                }
+            }
+        }
 
         return [
             'success' => !empty($res['success']),
@@ -2340,14 +2368,7 @@ class JobCardController extends Controller
             }
             @file_put_contents($waDir . DIRECTORY_SEPARATOR . $fileName, $pdfBytes);
 
-            $fileUrl = asset('storage/' . $relativePath);
-            try {
-                $host = request() ? (string) request()->getHost() : '';
-                if ($host !== '' && !in_array($host, ['localhost', '127.0.0.1', '::1'], true)) {
-                    $fileUrl = request()->getSchemeAndHttpHost() . '/wa-invoices/' . rawurlencode($fileName);
-                }
-            } catch (\Throwable $e) {
-            }
+            $fileUrl = PersonalWhatsAppService::invoicePublicUrl($fileName);
 
             return [
                 'status' => true,
@@ -2355,6 +2376,7 @@ class JobCardController extends Controller
                 'file_name' => $fileName,
                 'relative_path' => $relativePath,
                 'local_path' => Storage::disk('public')->path($relativePath),
+                'pdf_bytes' => $pdfBytes,
             ];
         } catch (\Throwable $e) {
             Log::error('JobCard PDF generation for WhatsApp failed', [

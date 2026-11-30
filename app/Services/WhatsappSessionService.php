@@ -304,17 +304,21 @@ class WhatsappSessionService
     /**
      * Send a document (PDF) via connected WhatsApp session.
      */
-    public function sendDocument(string $sessionId, string $to, string $base64OrDataUri, string $fileName = 'document.pdf', string $caption = '', string $mimeType = 'application/pdf'): array
+    public function sendDocument(string $sessionId, string $to, string $base64OrDataUri, string $fileName = 'document.pdf', string $caption = '', string $mimeType = 'application/pdf', string $localPath = ''): array
     {
         try {
             $cleanPhone = preg_replace('/\D/', '', $to);
-            $response = $this->request('post', "/sessions/{$sessionId}/send-document", [
+            $payload = [
                 'to' => $cleanPhone,
                 'media' => $base64OrDataUri,
                 'fileName' => $fileName,
                 'caption' => $caption,
                 'mimetype' => $mimeType,
-            ], 60);
+            ];
+            if ($localPath !== '') {
+                $payload['local_path'] = $localPath;
+            }
+            $response = $this->request('post', "/sessions/{$sessionId}/send-document", $payload, 60);
 
             if ($response->successful()) {
                 $data = $response->json();

@@ -140,7 +140,8 @@ process.on('unhandledRejection', (reason) => {
 });
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // In-memory sessions store
 // Map<string, { sock, status, qr, qrRaw, phone, name, lastActive, authDir }>
@@ -641,24 +642,37 @@ app.post('/sessions/:sessionId/send-document', async (req, res) => {
     const fileName = String(req.body.fileName || req.body.filename || 'document.pdf').replace(/[^\w.\-]+/g, '_') || 'document.pdf';
     const mimetype = req.body.mimetype || req.body.mime_type || 'application/pdf';
     let mediaBase64 = req.body.media || req.body.document || req.body.file || req.body.base64 || '';
+    const localPath = req.body.local_path || req.body.filePath || req.body.path || '';
 
     if (!to) {
         return res.status(400).json({ status: false, message: 'Recipient phone number ("to") is required.' });
     }
-    if (!mediaBase64) {
-        return res.status(400).json({ status: false, message: 'Document media (base64) is required.' });
-    }
-
-    if (typeof mediaBase64 === 'string' && mediaBase64.includes('base64,')) {
-        mediaBase64 = mediaBase64.split('base64,').pop();
-    }
 
     let buffer;
-    try {
-        buffer = Buffer.from(String(mediaBase64).replace(/\s+/g, ''), 'base64');
-    } catch (e) {
-        return res.status(400).json({ status: false, message: 'Invalid base64 document payload.' });
+    if (localPath && fs.existsSync(localPath)) {
+        try {
+            buffer = fs.readFileSync(localPath);
+        } catch (e) {
+            console.warn('[Bridge] Error reading local_path, falling back to base64:', e.message);
+        }
     }
+
+    if (!buffer || !buffer.length) {
+        if (!mediaBase64) {
+            return res.status(400).json({ status: false, message: 'Document media (base64 or local_path) is required.' });
+        }
+
+        if (typeof mediaBase64 === 'string' && mediaBase64.includes('base64,')) {
+            mediaBase64 = mediaBase64.split('base64,').pop();
+        }
+
+        try {
+            buffer = Buffer.from(String(mediaBase64).replace(/\s+/g, ''), 'base64');
+        } catch (e) {
+            return res.status(400).json({ status: false, message: 'Invalid base64 document payload.' });
+        }
+    }
+
     if (!buffer || !buffer.length) {
         return res.status(400).json({ status: false, message: 'Empty document payload.' });
     }

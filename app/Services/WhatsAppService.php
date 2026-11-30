@@ -359,4 +359,104 @@ class WhatsAppService
 
         return self::sendTemplateMessage($branchId, $toPhoneNumber, $templateName, $templateParams, $language);
     }
+
+    /**
+     * Send document message directly via Meta Cloud API
+     *
+     * @param int $branchId Branch ID
+     * @param string $toPhoneNumber Recipient phone number
+     * @param string $documentUrl Public URL of the document
+     * @param string $fileName File name to display
+     * @param string $caption Caption text (optional)
+     * @return array
+     */
+    public static function sendDocumentMessage($branchId, $toPhoneNumber, $documentUrl, $fileName = 'document.pdf', $caption = '')
+    {
+        try {
+            $config = FacebookAppConfiguration::where('branch_id', $branchId)
+                ->where('isDeleted', 0)
+                ->first();
+
+            if (!$config || empty($config->phone_number_id) || empty($config->access_token)) {
+                return [
+                    'success' => false,
+                    'message' => 'WhatsApp configuration missing or incomplete for this branch'
+                ];
+            }
+
+            $phoneNumber = preg_replace('/[^0-9]/', '', $toPhoneNumber);
+            if (empty($phoneNumber)) {
+                return [
+                    'success' => false,
+                    'message' => 'Invalid phone number format'
+                ];
+            }
+
+            if (strlen($phoneNumber) == 10) {
+                $phoneNumber = '91' . $phoneNumber;
+            } elseif (strlen($phoneNumber) == 11 && substr($phoneNumber, 0, 1) == '0') {
+                $phoneNumber = '91' . substr($phoneNumber, 1);
+            }
+
+            $url = "https://graph.facebook.com/v18.0/{$config->phone_number_id}/messages";
+            $payload = [
+                'messaging_product' => 'whatsapp',
+                'to' => $phoneNumber,
+                'type' => 'document',
+                'document' => [
+                    'link' => $documentUrl,
+                    'filename' => $fileName,
+                ]
+            ];
+
+            if (!empty($caption)) {
+                $payload['document']['caption'] = mb_substr($caption, 0, 1024);
+            }
+
+            $response = Http::timeout(20)
+                ->retry(2, 100)
+                ->withHeaders([
+                    'Authorization' => 'Bearer ' . $config->access_token,
+                    'Content-Type' => 'application/json',
+                ])->post($url, $payload);
+
+            $responseData = $response->json();
+            if ($response->successful() && isset($responseData['messages'][0]['id'])) {
+                Log::info("WhatsApp document sent successfully", [
+                    'branch_id' => $branchId,
+                    'to' => $phoneNumber,
+                    'filename' => $fileName,
+                    'message_id' => $responseData['messages'][0]['id']
+                ]);
+                return [
+                    'success' => true,
+                    'message' => 'Document sent successfully',
+                    'message_id' => $responseData['messages'][0]['id']
+                ];
+            }
+
+            Log::error("WhatsApp document send error", [
+                'branch_id' => $branchId,
+                'to' => $phoneNumber,
+                'response' => $responseData,
+                'status' => $response->status()
+            ]);
+
+            return [
+                'success' => false,
+                'message' => $responseData['error']['message'] ?? 'Failed to send document',
+                'error' => $responseData['error'] ?? null
+            ];
+        } catch (\Exception $e) {
+            Log::error("WhatsApp sendDocumentMessage exception", [
+                'branch_id' => $branchId,
+                'to' => $toPhoneNumber,
+                'error' => $e->getMessage()
+            ]);
+            return [
+                'success' => false,
+                'message' => 'Exception: ' . $e->getMessage()
+            ];
+        }
+    }
 }
