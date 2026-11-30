@@ -265,7 +265,8 @@ class PersonalWhatsAppService
         int $branchId,
         string $toPhone,
         array $vars,
-        ?array $invoiceMeta = null
+        ?array $invoiceMeta = null,
+        ?bool $forceAttachPdf = null
     ): array {
         $row = self::forBranch($branchId);
         if (! $row->isPersonalSelected()) {
@@ -280,12 +281,14 @@ class PersonalWhatsAppService
         $text = self::fillTemplate($row->templateText(), $vars);
         $results = [];
 
+        $shouldAttach = $forceAttachPdf !== null ? $forceAttachPdf : (!empty($invoiceMeta) || (bool) $row->attach_pdf);
+
         if ($row->send_to_party) {
-            $results[] = self::deliver($row, $toPhone, $text, $invoiceMeta, (bool) $row->attach_pdf);
+            $results[] = self::deliver($row, $toPhone, $text, $invoiceMeta, $shouldAttach);
         }
 
         if ($row->copy_to_self && ! empty($live['phone'])) {
-            $results[] = self::deliver($row, (string) $live['phone'], $text, $invoiceMeta, (bool) $row->attach_pdf);
+            $results[] = self::deliver($row, (string) $live['phone'], $text, $invoiceMeta, $shouldAttach);
         }
 
         $ok = collect($results)->contains(fn ($r) => ! empty($r['success']));
@@ -346,9 +349,12 @@ class PersonalWhatsAppService
         $sessionId = $row->sessionId();
         $bridge = self::bridge();
 
-        if ($attachPdf) {
-            $pdf = self::sendPdfDocument($row, $to, $text, $invoiceMeta);
+        if ($attachPdf && !empty($invoiceMeta)) {
+            $fileLabel = (string) data_get($invoiceMeta, 'file_name', 'document.pdf');
+            $pdf = self::sendPdfDocument($row, $to, $fileLabel, $invoiceMeta);
             if (! empty($pdf['success'])) {
+                // Also send the text message with invoice / jobcard details
+                $bridge->sendMessage($sessionId, $to, $text);
                 return ['success' => true, 'message' => 'Sent with PDF.', 'pdf' => true];
             }
             Log::warning('Personal WhatsApp PDF send failed; falling back to text', [
@@ -366,8 +372,8 @@ class PersonalWhatsAppService
             ];
         }
 
-        if ($attachPdf) {
-            $fileLabel = (string) data_get($invoiceMeta, 'file_name', 'Sale Invoice.pdf');
+        if ($attachPdf && !empty($invoiceMeta)) {
+            $fileLabel = (string) data_get($invoiceMeta, 'file_name', 'document.pdf');
             $pdf = self::sendPdfDocument($row, $to, $fileLabel, $invoiceMeta);
             if (! empty($pdf['success'])) {
                 return ['success' => true, 'message' => 'WhatsApp sent with PDF.', 'pdf' => true];
@@ -376,7 +382,7 @@ class PersonalWhatsAppService
             return [
                 'success' => true,
                 'pdf' => false,
-                'message' => 'Message sent, but the PDF could not be attached.',
+                'message' => 'Message sent, but the PDF could not be attached: ' . ($pdf['message'] ?? ''),
             ];
         }
 
@@ -398,7 +404,8 @@ class PersonalWhatsAppService
         }
 
         $dataUri = 'data:application/pdf;base64,'.base64_encode($bytes);
-        $res = self::bridge()->sendDocument($row->sessionId(), $to, $dataUri, $fileName, $caption, 'application/pdf');
+        $localPath = (string) data_get($invoiceMeta, 'local_path', '');
+        $res = self::bridge()->sendDocument($row->sessionId(), $to, $dataUri, $fileName, $caption, 'application/pdf', $localPath);
 
         if ($res['success'] ?? false) {
             return ['success' => true, 'message' => 'Sent with PDF.'];
@@ -410,7 +417,7 @@ class PersonalWhatsAppService
     public static function servePublicInvoice(string $token, string $file)
     {
         $file = basename($file);
-        if (! preg_match('/^invoice_[\w.-]+\.pdf$/i', $file)) {
+        if (! preg_match('/^(invoice|jobcard|jobcard_invoice)_[\w.-]+\.pdf$/i', $file)) {
             abort(404);
         }
         if (! hash_equals(self::invoicePublicToken($file), $token)) {
@@ -432,13 +439,27 @@ class PersonalWhatsAppService
         ]);
     }
 
+    public static function invoicePublicUrl(string $fileName): string
+    {
+        $token = self::invoicePublicToken($fileName);
+        try {
+            return route('wa.invoice.public', ['token' => $token, 'file' => $fileName]);
+        } catch (\Throwable $e) {
+            return url('/wa-invoice/' . $token . '/' . rawurlencode($fileName));
+        }
+    }
+
     private static function invoicePublicToken(string $fileName): string
     {
         return substr(hash_hmac('sha256', $fileName, (string) config('app.key')), 0, 24);
     }
 
-    private static function invoicePdfBytes(?array $invoiceMeta): ?string
+    public static function invoicePdfBytes(?array $invoiceMeta): ?string
     {
+        if (!empty($invoiceMeta['pdf_bytes']) && is_string($invoiceMeta['pdf_bytes'])) {
+            return $invoiceMeta['pdf_bytes'];
+        }
+
         $relative = (string) data_get($invoiceMeta, 'relative_path', '');
         if ($relative !== '' && Storage::disk('public')->exists($relative)) {
             return Storage::disk('public')->get($relative);
