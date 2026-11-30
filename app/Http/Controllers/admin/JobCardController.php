@@ -466,6 +466,11 @@ class JobCardController extends Controller
             ->where('branch_id', $branchId)
             ->with('details')
             ->get();
+
+        $jobCard->loadMissing('customer.details');
+        if ($jobCard->customer && !$customers->contains('id', $jobCard->customer->id)) {
+            $customers->prepend($jobCard->customer);
+        }
         $gst = TaxRate::where('status', 'active')->where('isDeleted', 0)->get();
         // dd($jobCard);
         return view('job-card.edit', compact(
@@ -950,27 +955,7 @@ class JobCardController extends Controller
 
 
         // --- Customer handling ---
-        if (!empty($request->customer) && !is_numeric($request->customer)) {
-            $vendor = User::create([
-                'name' => $request->customer,
-                'phone' => $request->mobile ?? '',
-                'role' => 'customer',
-                'status' => 1,
-                'gst_num' => $request->gst_no ?? null,
-                'branch_id' => $BranchId ?? $validated['user_id'],
-            ]);
-            $customer_id = $vendor->id;
-            UserDetail::create([
-                'user_id' => $customer_id,
-                'address' => $request->address ?? '',
-                'city' => '',
-                'country' => '',
-            ]);
-        } elseif (is_numeric($request->customer)) {
-            $customer_id = $request->customer;
-        } else {
-            $customer_id = null;
-        }
+        $customer_id = $this->resolveOrCreateCustomerId($request, (int) ($BranchId ?? $validated['user_id']));
         $validated['customer_id'] = $customer_id;
 
         if (Schema::hasColumn('job_cards', 'vehicle_photos')) {
@@ -1122,6 +1107,16 @@ class JobCardController extends Controller
         $validated['remark_printable'] = $request->remark_printable ?? '';
         $validated['remark_non_printable'] = $request->remark_non_printable ?? '';
         $validated['gst'] = $request->withservices ?? '';
+
+        // Update customer_id and customer_name from edited customer field
+        $customerId = $this->resolveOrCreateCustomerId($request, $branchIdForModel);
+        $validated['customer_id'] = $customerId;
+        if ($customerId) {
+            $customerUser = User::find($customerId);
+            $validated['customer_name'] = $customerUser ? $customerUser->name : ($jobCard->customer_name ?? '');
+        } elseif (!empty($request->customer)) {
+            $validated['customer_name'] = trim((string) $request->customer);
+        }
 
         // Process labour details
         if (!empty($validated['labour_details'])) {
@@ -2441,5 +2436,48 @@ class JobCardController extends Controller
         }
 
         return array_values($photos);
+    }
+
+    /**
+     * Resolve an existing customer ID or create a new customer record when a custom name is entered.
+     */
+    private function resolveOrCreateCustomerId(Request $request, int $branchId): ?int
+    {
+        $customerInput = trim((string) $request->input('customer', ''));
+        if ($customerInput === '') {
+            return null;
+        }
+
+        if (is_numeric($customerInput)) {
+            return (int) $customerInput;
+        }
+
+        $existing = User::where('role', 'customer')
+            ->where('isDeleted', 0)
+            ->where('branch_id', $branchId)
+            ->where('name', $customerInput)
+            ->first();
+
+        if ($existing) {
+            return (int) $existing->id;
+        }
+
+        $customer = User::create([
+            'name' => $customerInput,
+            'phone' => $request->mobile ?? '',
+            'role' => 'customer',
+            'status' => 1,
+            'gst_num' => $request->gst_no ?? null,
+            'branch_id' => $branchId,
+        ]);
+
+        UserDetail::create([
+            'user_id' => $customer->id,
+            'address' => $request->address ?? '',
+            'city' => '',
+            'country' => '',
+        ]);
+
+        return (int) $customer->id;
     }
 }
