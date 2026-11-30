@@ -203,8 +203,13 @@
                 <h4>{{ !empty($isInvoicePage) ? 'All Invoices' : 'All Job Card' }}</h4>
                 <!-- <h6>Manage your purchases</h6> -->
             </div>
-            <div class="page-btn">
+            <div class="page-btn d-flex align-items-center gap-2">
                 @if (app('hasPermission')(16, 'add'))
+                    @if (!empty($isInvoicePage))
+                        <a href="{{ route('job_card.create', ['mode' => 'invoice']) }}" class="btn btn-sm btn-added">
+                            <img src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" alt="img">Add Invoice
+                        </a>
+                    @endif
                     <a href="{{ route('job_card.create') }}" class="btn btn-sm btn-added">
                         <img src="{{ env('ImagePath') . 'admin/assets/img/icons/plus.svg' }}" alt="img">New Job Card
                     </a>
@@ -351,7 +356,7 @@
                         <thead>
                             <tr>
 
-                                <th>Job Card No</th>
+                                <th>{{ !empty($isInvoicePage) ? 'Invoice No' : 'Job Card No' }}</th>
                                 <th class="mobile-show text-center">Details</th>
                                 <th class="mobile-hide">Date</th>
                                 <th class="mobile-hide">Customer Name</th>
@@ -950,9 +955,12 @@
                         } else if (remainingNum > 0 && remainingNum < grandTotalNum) {
                             paymentStatusBadge = '<span class="badge" style="background-color:#f59e0b; color:#fff; padding:5px 10px; border-radius:6px; font-weight:600;">Partially</span>';
                         }
+                        const docNumberDisplay = activeDocTab === 'invoice'
+                            ? (jobCard.bill_no || jobCard.job_card_number || '-')
+                            : (jobCard.job_card_number || '-');
                         tableRows += `
                             <tr class="main-row">
-                                <td>${escapeHtml(jobCard.job_card_number || '-')}</td>
+                                <td>${escapeHtml(docNumberDisplay)}</td>
                                 <td class="mobile-show toggle-details">
                                     <i class="fas fa-plus-circle" style="color: #ff9f43;"></i>
                                 </td>

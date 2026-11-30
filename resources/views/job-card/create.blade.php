@@ -1,6 +1,6 @@
 @extends('layout.app')
 
-@section('title', 'Add Job Card')
+@section('title', !empty($isInvoiceMode) ? 'Add Invoice' : 'Add Job Card')
 
 @section('content')
     <style>
@@ -404,7 +404,7 @@
                 <div class="job-card-header-actions">
 
                     <h5 style="font-weight: bold; margin: 0;">
-                        Add Job Card
+                        {{ !empty($isInvoiceMode) ? 'Add Invoice' : 'Add Job Card' }}
                     </h5>
 
                     <label class="custom-radio-label">
@@ -417,6 +417,7 @@
                         Without GST
                     </label>
 
+                    @if (empty($isInvoiceMode))
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" name="quotation" id="quotation" value="quotation"
                             style="width: 18px; height: 18px; border: 2.5px solid #888; border-radius: 4px; cursor: pointer;">
@@ -425,6 +426,7 @@
                             Quotation
                         </label>
                     </div>
+                    @endif
 
                         <div class="page-btn">
                 <a href="javascript:history.back()" class="btn btn-added">Back</a>
@@ -616,17 +618,22 @@
                         </div>
 
 
-                        {{-- Job Card Details --}}
+                        {{-- Job Card / Invoice Details --}}
                         <div class="col-lg-4 col-md-12 col-12">
-                            <h5 class="mb-3 text-center"><strong>Job Card Details</strong></h5>
+                            <h5 class="mb-3 text-center"><strong>{{ !empty($isInvoiceMode) ? 'Invoice Details' : 'Job Card Details' }}</strong></h5>
 
-                            <!-- Job Card No -->
+                            <!-- Job Card / Invoice No -->
                             <div class="form-group d-flex align-items-center mb-2">
                                 <label for="job_card_number" class="mb-0 me-2"
-                                    style="white-space: nowrap; min-width: 120px;">Job Card No</label>
+                                    style="white-space: nowrap; min-width: 120px;">{{ !empty($isInvoiceMode) ? 'Invoice No' : 'Job Card No' }}</label>
                                 <div class="flex-grow-1">
-                                    <input type="text" name="job_card_number" class="form-control"
-                                        placeholder="Enter Job Card No." readonly>
+                                    @if (!empty($isInvoiceMode))
+                                        <input type="text" class="form-control" value="{{ $nextBillNo ?? '' }}" readonly>
+                                        <input type="hidden" name="job_card_number" value="">
+                                    @else
+                                        <input type="text" name="job_card_number" class="form-control"
+                                            placeholder="Enter Job Card No." readonly>
+                                    @endif
                                     @error('job_card_number')
                                         <small class="text-danger d-block mt-1">{{ $message }}</small>
                                     @enderror
@@ -1145,11 +1152,11 @@
                     <hr>
                     {{-- Submit --}}
                     <div class="text-end d-flex justify-content-end flex-wrap gap-2">
-                        <button type="submit" name="action" value="create_print" class="btn btn-submit action-btn" id="createPrintBtn">
-                            <span class="btn-text"><i class="fas fa-print me-1"></i> Create Job Card &amp; Print</span>
+                        <button type="submit" name="action" value="{{ !empty($isInvoiceMode) ? 'generate_bill' : 'create_print' }}" class="btn btn-submit action-btn" id="createPrintBtn">
+                            <span class="btn-text"><i class="fas fa-print me-1"></i> {{ !empty($isInvoiceMode) ? 'Create Invoice & Print' : 'Create Job Card & Print' }}</span>
                             <span class="spinner-border spinner-border-sm d-none" role="status" id="createPrintSpinner"></span>
                         </button>
-                        <a href="{{ route('job_card.index') }}" class="btn btn-cancel">Cancel</a>
+                        <a href="{{ !empty($isInvoiceMode) ? route('job_card.invoices') : route('job_card.index') }}" class="btn btn-cancel">Cancel</a>
                     </div>
                         <div class="mobile-step-actions">
                             <button type="button" class="btn btn-cancel js-step-prev">Back</button>
@@ -1333,12 +1340,15 @@
 
 
         // --------------------------------- Handle form submission ---------------------------------
-        let clickedAction = 'create_print';
+        const isInvoiceMode = @json(!empty($isInvoiceMode));
+        let clickedAction = isInvoiceMode ? 'generate_bill' : 'create_print';
         let isSubmitting = false;
 
         function resetSubmitButtons() {
             $('#createPrintBtn').prop('disabled', false);
-            $('#createPrintBtn .btn-text').html('<i class="fas fa-print me-1"></i> Create Job Card &amp; Print');
+            $('#createPrintBtn .btn-text').html(isInvoiceMode
+                ? '<i class="fas fa-print me-1"></i> Create Invoice &amp; Print'
+                : '<i class="fas fa-print me-1"></i> Create Job Card &amp; Print');
             $('#createPrintSpinner').addClass('d-none');
 
             isSubmitting = false;
@@ -1430,7 +1440,7 @@
                         Swal.fire({
                             icon: 'success',
                             title: 'Success',
-                            text: 'Job card saved successfully!',
+                            text: isInvoiceMode ? 'Invoice saved successfully!' : 'Job card saved successfully!',
                             confirmButtonColor: '#3085d6'
                         }).then((result) => {
                             if (result.isConfirmed) {
@@ -1438,7 +1448,7 @@
                                     ? "/job-card/" + response.job_card_id + "/job-card-print"
                                     : "/job-card/" + response.job_card_id + "/download-pdf-view";
                                 window.open(printUrl, "_blank");
-                                window.location.href = '/job-cards';
+                                window.location.href = isInvoiceMode ? '{{ route("job_card.invoices") }}' : '/job-cards';
                             }
                         });
 
