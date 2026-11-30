@@ -20,7 +20,7 @@
                 <button type="button" class="btn btn-sm btn-outline-primary" id="btnUploadVehiclePhoto">
                     <i class="fas fa-upload me-1"></i> Upload Photo
                 </button>
-                <button type="button" class="btn btn-sm btn-submit" id="btnCaptureVehiclePhoto">
+                <button type="button" class="btn btn-sm btn-submit d-none" id="btnCaptureVehiclePhoto">
                     <i class="fas fa-camera me-1"></i> Capture from Camera
                 </button>
             </div>
@@ -123,8 +123,14 @@
         const zoomImgEl = document.getElementById('vehiclePhotoZoomImg');
 
         function isMobileOrTablet() {
-            return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-                || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1 && window.innerWidth <= 1024);
+            const uaMatch = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            const coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+            return uaMatch || coarsePointer;
+        }
+
+        // Only show "Capture from Camera" on phone/tablet; keep hidden on desktop
+        if (captureBtn && isMobileOrTablet()) {
+            captureBtn.classList.remove('d-none');
         }
 
         function totalPhotoCount() {

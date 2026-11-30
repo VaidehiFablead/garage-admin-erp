@@ -457,6 +457,8 @@
             @endif
         </div>
 
+        @include('job-card.partials.pdf_vehicle_photos')
+
         <div class="bottom-section">
         {{-- Signatures --}}
         <table class="signature-table">

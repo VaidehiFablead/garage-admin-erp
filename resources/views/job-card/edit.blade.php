@@ -1079,7 +1079,9 @@
                         @include('job-card.partials.payment_details')
                     @endif
 
-                    @include('job-card.partials.vehicle_photos')
+                    @if (request('convert_to_invoice') != '1' && request('modal') != '1')
+                        @include('job-card.partials.vehicle_photos')
+                    @endif
 
                     <hr>
                     {{-- Submit --}}
