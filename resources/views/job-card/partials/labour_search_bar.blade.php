@@ -218,6 +218,10 @@
             createBtn.addEventListener('click', function () {
                 hideDropdown();
                 const typedName = searchInput.value.trim();
+                if (typeof window.openLabourModal === 'function') {
+                    window.openLabourModal(typedName);
+                    return;
+                }
                 const nameInput = document.getElementById('labourName');
                 const priceInput = document.getElementById('labourPrice');
                 const mobileInput = document.getElementById('labourMobile');
@@ -225,8 +229,12 @@
                 if (nameInput) nameInput.value = typedName;
                 if (mobileInput) mobileInput.value = '';
                 if (priceInput) priceInput.value = '';
-                if (modalEl && window.bootstrap) {
-                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                if (modalEl) {
+                    if (window.jQuery && typeof window.jQuery(modalEl).modal === 'function') {
+                        window.jQuery(modalEl).modal('show');
+                    } else if (window.bootstrap && window.bootstrap.Modal) {
+                        (window.bootstrap.Modal.getInstance(modalEl) || new window.bootstrap.Modal(modalEl)).show();
+                    }
                 }
             });
 

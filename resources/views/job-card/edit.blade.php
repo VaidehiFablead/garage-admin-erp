@@ -1747,6 +1747,7 @@
                 $('#labourId').val('');
                 labourModal.show();
             }
+            window.openLabourModal = openLabourModal;
 
             $('#labourForm').on('submit', function (e) {
                 e.preventDefault();
@@ -1787,7 +1788,7 @@
                     }
                 });
 
-                const customValue = currentCustomLabour;
+                const customValue = currentCustomLabour || name;
                 modalOpen = false;
                 currentCustomLabour = null;
                 labourModal.hide();
