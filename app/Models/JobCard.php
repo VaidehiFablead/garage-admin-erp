@@ -15,6 +15,7 @@ class JobCard extends Model
     protected $fillable = [
         'user_id',
         'vehicle_no',
+        'vehicle_photos',
         'model',
         'engine_no',
         'chassis_no',
@@ -66,8 +67,10 @@ class JobCard extends Model
         'gst',
         'old_job_card',
         'extra_pay',
+    ];
 
-
+    protected $casts = [
+        'vehicle_photos' => 'array',
     ];
 
     public function expenseStores()
