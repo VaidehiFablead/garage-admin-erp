@@ -929,9 +929,9 @@
         <div class="row dashboard-widgets-row">
 
             @if ($canShowSales || $canShowJobCard)
-            <!-- Main Branch: Job Card / Sub Branch: Sales -->
+            <!-- Job Card (All Branches) -->
             <div class="col-lg-4 col-sm-6 col-4">
-                <a href="{{ $isMainBranch ? route('job_card.index') : route('sales.list') }}" id="mainCardLink">
+                <a href="{{ route('job_card.index') }}" id="mainCardLink">
                     <div class="dash-widget dash1">
                         <div class="dash-widgetimg">
                             <span><img src="{{ env('ImagePath') . 'admin/assets/img/icons/dash2.svg' }}"
@@ -948,7 +948,7 @@
                                     {{ $currencySymbol }}
                                 @endif
                             </h5>
-                            <h6 id="mainCardTitle">{{ $isMainBranch ? 'Total Job Card Amount' : 'Total Sales Amount' }}</h6>
+                            <h6 id="mainCardTitle">Total Job Card Amount</h6>
                         </div>
                     </div>
                 </a>
@@ -1009,14 +1009,14 @@
             </div>
             @endif
 
-            @if ($canShowSales)
+            @if ($canShowSales || $canShowJobCard)
             <!-- Mini Cards -->
             <div class="col-lg col-sm-6 col-6 d-flex">
-                <a href="{{ route('sales.list') }}" class="color_box box1">
+                <a href="{{ route('job_card.invoices') }}" class="color_box box1">
                     <div class="dash-count das3">
                         <div class="dash-counts">
                             <h4 data-sales-invoice-count>{{ number_format($salesInvoiceCount, 0) }}</h4>
-                            <h5>Sales Invoice</h5>
+                            <h5>Job Card Invoice</h5>
                         </div>
                         <div class="dash-imgs">
                             <i data-feather="file"></i>
@@ -1569,16 +1569,15 @@
             const selectedSubAdminId = localStorage.getItem('selectedSubAdminId');
             // console.log(selectedSubAdminId);
 
-            // Sync dashboard card for Main Branch vs Sub Admin
+            // Ensure dashboard card always points to Job Card across all branches
             (function() {
-                var isMain = !selectedSubAdminId || selectedSubAdminId === "1";
                 var titleEl = document.getElementById('mainCardTitle');
                 var linkEl = document.getElementById('mainCardLink');
                 if (titleEl) {
-                    titleEl.textContent = isMain ? 'Total Job Card Amount' : 'Total Sales Amount';
+                    titleEl.textContent = 'Total Job Card Amount';
                 }
                 if (linkEl) {
-                    linkEl.href = isMain ? '{{ route('job_card.index') }}' : '{{ route('sales.list') }}';
+                    linkEl.href = '{{ route('job_card.index') }}';
                 }
             })();
 

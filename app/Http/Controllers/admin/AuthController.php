@@ -174,60 +174,28 @@ class AuthController extends Controller
 
         // // 3️⃣ Pending amount
         // $pendingAmount = abs($totalJobcardAmount - $totalPaymentAmount);
-        if (!empty($selectedSubAdminId)) {
-            // -----------------------------
-            // Pending Orders
-            // -----------------------------
-            $totalOrderAmount = \DB::table('orders')
-                ->where('orders.branch_id', $filterId)
-                ->where('orders.isDeleted', '!=', 1)
-                ->whereBetween('orders.date', [$start1, $end1]) // ✅ use order.date
-                ->sum('orders.total_amount');
+        // Pending Job Cards (across all branches)
+        $totalJobcardAmount = \DB::table('job_cards')
+            ->where('job_cards.subbranch_id', $filterId)
+            ->where('job_cards.isDeleted', '!=', 1)
+            ->whereBetween('job_cards.date', [$start1, $end1]) // ✅ use jobcard.date
+            ->whereNull('job_cards.old_job_card')
+            ->sum('job_cards.total_subtotal_amount');
 
-            $totalPaymentAmount = \DB::table('payment_store')
-                ->join('orders', 'payment_store.order_id', '=', 'orders.id')
-                ->where('orders.branch_id', $filterId)
-                ->where('payment_store.isDeleted', '!=', 1)
-                ->whereBetween('orders.date', [$start1, $end1]) // ✅ match order date range
-                ->sum('payment_store.payment_amount');
+        $totalPaymentAmount = \DB::table('payment_store')
+            ->join('job_cards', 'payment_store.jobcard_id', '=', 'job_cards.id')
+            ->where('job_cards.subbranch_id', $filterId)
+            ->where('payment_store.isDeleted', '!=', 1)
+            ->whereBetween('job_cards.date', [$start1, $end1]) // ✅ match jobcard date range
+            ->sum('payment_store.payment_amount');
 
-            $pendingAmount = abs($totalOrderAmount - $totalPaymentAmount);
-        } else {
-            // -----------------------------
-            // Pending Job Cards
-            // -----------------------------
-            $totalJobcardAmount = \DB::table('job_cards')
-                ->where('job_cards.subbranch_id', $filterId)
-                ->where('job_cards.isDeleted', '!=', 1)
-                ->whereBetween('job_cards.date', [$start1, $end1]) // ✅ use jobcard.date
-                ->whereNull('job_cards.old_job_card')
-                ->sum('job_cards.total_subtotal_amount');
+        $pendingAmount = abs($totalJobcardAmount - $totalPaymentAmount);
 
-            $totalPaymentAmount = \DB::table('payment_store')
-                ->join('job_cards', 'payment_store.jobcard_id', '=', 'job_cards.id')
-                ->where('job_cards.subbranch_id', $filterId)
-                ->where('payment_store.isDeleted', '!=', 1)
-                ->whereBetween('job_cards.date', [$start1, $end1]) // ✅ match jobcard date range
-                ->sum('payment_store.payment_amount');
-
-            $pendingAmount = abs($totalJobcardAmount - $totalPaymentAmount);
-        }
-
-
-        // Decide chart type: Orders if Sub-Admin selected, else JobCard
-        if (!empty($selectedSubAdminId)) {
-            // Orders chart
-            $salesChartThisMonth    = $this->getOrdersDataByMonth($currentMonth, $filterId);
-            $salesChartthisyear     = $this->getOrdersDataByYear($currentYear, $filterId);
-            $salesChartpreviousyear = $this->getOrdersDataByYear($previousYear, $filterId);
-            $salesChartLabel        = "Order";
-        } else {
-            // Job Card chart
-            $salesChartThisMonth    = $this->getSalesDataByMonth($currentMonth, $userRole, $filterId, $userId);
-            $salesChartthisyear     = $this->getSalesDataByYear($currentYear, $userRole, $filterId, $userId);
-            $salesChartpreviousyear = $this->getSalesDataByYear($previousYear, $userRole, $filterId, $userId);
-            $salesChartLabel        = "Job Card";
-        }
+        // Job Card chart (across all branches)
+        $salesChartThisMonth    = $this->getSalesDataByMonth($currentMonth, $userRole, $filterId, $userId);
+        $salesChartthisyear     = $this->getSalesDataByYear($currentYear, $userRole, $filterId, $userId);
+        $salesChartpreviousyear = $this->getSalesDataByYear($previousYear, $userRole, $filterId, $userId);
+        $salesChartLabel        = "Job Card";
         // $salesChartThisMonth = $this->getSalesDataByMonth($currentMonth, $userRole, $filterId, $userId);
         $purchaseChartThisMonth = $this->getPurchaseDataByMonth($currentMonth, $userRole, $filterId, $userId);
 
@@ -271,15 +239,9 @@ class AuthController extends Controller
             ->when($filterId, fn($q) => $q->where('orders.branch_id', $filterId))
             ->sum('payment_store.payment_amount');
         
-        // ✅ Decide what to show
-        if (!empty($filterId) && $filterId != 1) {
-            
-            $mainAmount = $totalOrders;
-            $mainAmountFormatted = number_format($totalOrders, 2);
-        } else {
-            $mainAmount = $totalCollection;
-            $mainAmountFormatted = number_format($totalCollection, 2);
-        }
+        // Show Job Card collection across all branches
+        $mainAmount = $totalCollection;
+        $mainAmountFormatted = number_format($totalCollection, 2);
 
 
 
@@ -314,8 +276,9 @@ class AuthController extends Controller
             ->where('branch_id', $filterId)
             ->count();
 
-        $salesInvoiceCount = Order::where('isDeleted', '!=', 1)
-            ->where('branch_id', $filterId)
+        $salesInvoiceCount = JobCard::where('isDeleted', 0)
+            ->where('subbranch_id', $filterId)
+            ->when(Schema::hasColumn('job_cards', 'is_invoice'), fn($q) => $q->where('is_invoice', 1), fn($q) => $q->where('type', 'jobCard'))
             ->count();
 
         if (Schema::hasTable('job_cards') && Schema::hasColumn('job_cards', 'quotation_status')) {
@@ -1008,16 +971,9 @@ class AuthController extends Controller
             ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
             ->sum('amount');
 
-        // ✅ Decide what to show: Orders vs Collections
-        if (!empty($request->selectedSubAdminId) && $request->selectedSubAdminId != 1) {
-            // Sub-Admin selected → show Total Orders (payments received for orders)
-            $mainAmount = $totalOrders + $totalCollection1;
-            $mainAmountFormatted = number_format($mainAmount, 2);
-        } else {
-            // No Sub-Admin selected → show Total Collections (payments received for jobcards)
-            $mainAmount = $totalCollection;
-            $mainAmountFormatted = number_format($totalCollection, 2);
-        }
+        // Show Job Card collections across all branches
+        $mainAmount = $totalCollection;
+        $mainAmountFormatted = number_format($totalCollection, 2);
 
         
 
@@ -1193,70 +1149,28 @@ class AuthController extends Controller
         //     $pendingAmount = abs($totalJobcardAmount - $totalPaymentAmount);
         // }
 
-        if (!empty($selectedSubAdminId)) {
-            // -----------------------------
-            // Pending Orders
-            // -----------------------------
-            $totalDailyData1 = \DB::table('job_cards')
-                ->where('job_cards.subbranch_id', $filterId)
-                ->where('job_cards.isDeleted', '!=', 1)
-                ->where('job_cards.type', '=', 'dailyData')
-                ->whereBetween('job_cards.date', [$start1, $end1]) // ✅ use jobcard.date
-                ->sum('job_cards.remaining_amount');
-            $totalOrderAmount = \DB::table('orders')
-                ->where('orders.branch_id', $filterId)
-                ->where('orders.isDeleted', '!=', 1)
-                ->whereBetween('orders.date', [$start1, $end1]) // ✅ use order.date
-                ->sum('orders.remaining_amount');
+        // Pending Job Cards (across all branches)
+        $totalJobcardAmount = \DB::table('job_cards')
+            ->where('job_cards.subbranch_id', $filterId)
+            ->where('job_cards.isDeleted', '!=', 1)
+            ->whereBetween('job_cards.date', [$start1, $end1]) // ✅ use jobcard.date
+            ->whereNull('job_cards.old_job_card')
+            ->sum('job_cards.total_subtotal_amount');
 
-            $totalPaymentAmount = \DB::table('payment_store')
-                ->join('orders', 'payment_store.order_id', '=', 'orders.id')
-                ->where('orders.branch_id', $filterId)
-                ->where('orders.isDeleted', '!=', 1)
-                ->where('payment_store.isDeleted', '!=', 1)
-                ->whereBetween('orders.date', [$start1, $end1]) // ✅ match order date range
-                ->sum('payment_store.payment_amount');
+        $totalPaymentAmount = \DB::table('payment_store')
+            ->join('job_cards', 'payment_store.jobcard_id', '=', 'job_cards.id')
+            ->where('job_cards.subbranch_id', $filterId)
+            ->where('payment_store.isDeleted', '!=', 1)
+            ->whereBetween('job_cards.date', [$start1, $end1]) // ✅ match jobcard date range
+            ->sum('payment_store.payment_amount');
 
-                
-                // $pendingAmount = abs($totalOrderAmount - $totalPaymentAmount);
-                $pendingAmount = abs($totalOrderAmount + $totalDailyData1);
-                
-        } else {
-            // -----------------------------
-            // Pending Job Cards
-            // -----------------------------
-            $totalJobcardAmount = \DB::table('job_cards')
-                ->where('job_cards.subbranch_id', $filterId)
-                ->where('job_cards.isDeleted', '!=', 1)
-                ->whereBetween('job_cards.date', [$start1, $end1]) // ✅ use jobcard.date
-                ->whereNull('job_cards.old_job_card')
-                ->sum('job_cards.total_subtotal_amount');
+        $pendingAmount = abs($totalJobcardAmount - $totalPaymentAmount);
 
-            $totalPaymentAmount = \DB::table('payment_store')
-                ->join('job_cards', 'payment_store.jobcard_id', '=', 'job_cards.id')
-                ->where('job_cards.subbranch_id', $filterId)
-                ->where('payment_store.isDeleted', '!=', 1)
-                ->whereBetween('job_cards.date', [$start1, $end1]) // ✅ match jobcard date range
-                ->sum('payment_store.payment_amount');
-
-            $pendingAmount = abs($totalJobcardAmount - $totalPaymentAmount);
-        }
-        
-
-        // Decide chart type: Orders if Sub-Admin selected, else JobCard
-        if (!empty($selectedSubAdminId)) {
-            // Orders chart
-            // $salesChartThisMonth    = $this->getOrdersDataByMonth($currentMonth, $filterId);
-            // $salesChartthisyear     = $this->getOrdersDataByYear($currentYear, $filterId);
-            // $salesChartpreviousyear = $this->getOrdersDataByYear($previousYear, $filterId);
-            // $salesChartLabel        = "Order";
-        } else {
-            // Job Card chart
-            $salesChartThisMonth    = $this->getSalesDataByMonth($currentMonth, $userRole, $filterId, $userId);
-            $salesChartthisyear     = $this->getSalesDataByYear($currentYear, $userRole, $filterId, $userId);
-            $salesChartpreviousyear = $this->getSalesDataByYear($previousYear, $userRole, $filterId, $userId);
-            $salesChartLabel        = "Job Card";
-        }
+        // Job Card chart (across all branches)
+        $salesChartThisMonth    = $this->getSalesDataByMonth($currentMonth, $userRole, $filterId, $userId);
+        $salesChartthisyear     = $this->getSalesDataByYear($currentYear, $userRole, $filterId, $userId);
+        $salesChartpreviousyear = $this->getSalesDataByYear($previousYear, $userRole, $filterId, $userId);
+        $salesChartLabel        = "Job Card";
 
         // $salesChartThisMonth = $this->getSalesDataByMonth($currentMonth, $userRole, $filterId, $userId);
         $purchaseChartThisMonth = $this->getPurchaseDataByMonth($currentMonth, $userRole, $filterId, $userId);
@@ -1302,17 +1216,9 @@ class AuthController extends Controller
             ->when($filterId, fn($q) => $q->where('orders.branch_id', $filterId))
             ->sum('payment_store.payment_amount');
         
-        // ✅ Decide what to show: Orders vs Collections
-        $isSubAdmin = (!empty($selectedSubAdminId) && $selectedSubAdminId != 1) || (!empty($request->selectedSubAdminId) && $request->selectedSubAdminId != 1);
-        if ($isSubAdmin) {
-            // Sub-Admin selected → show Total Orders (payments received for orders)
-            $mainAmount = $totalOrders;
-            $mainAmountFormatted = number_format($totalOrders, 2);
-        } else {
-            // No Sub-Admin selected → show Total Collections (payments received for jobcards)
-            $mainAmount = $totalCollection;
-            $mainAmountFormatted = number_format($totalCollection, 2);
-        }
+        // Show Job Card collections across all branches
+        $mainAmount = $totalCollection;
+        $mainAmountFormatted = number_format($totalCollection, 2);
         // $totalExpenseAmount = Expense::where('isDeleted', '!=', 1)
         //     ->where('branch_id', $filterId)
         //     ->whereBetween('expense_date', [$start, $end])
@@ -1341,8 +1247,9 @@ class AuthController extends Controller
             ->where('branch_id', $filterId)
             ->count();
 
-        $salesInvoiceCount = Order::where('isDeleted', '!=', 1)
-            ->where('branch_id', $filterId)
+        $salesInvoiceCount = JobCard::where('isDeleted', 0)
+            ->where('subbranch_id', $filterId)
+            ->when(Schema::hasColumn('job_cards', 'is_invoice'), fn($q) => $q->where('is_invoice', 1), fn($q) => $q->where('type', 'jobCard'))
             ->count();
 
         // Recent products
