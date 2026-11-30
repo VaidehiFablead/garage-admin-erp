@@ -1736,6 +1736,7 @@ $('.btn-cancel').on('click', function() {
                 $('#labourId').val('');
                 labourModal.show();
             }
+            window.openLabourModal = openLabourModal;
 
             $('#labourForm').on('submit', function (e) {
                 e.preventDefault();
@@ -1776,7 +1777,7 @@ $('.btn-cancel').on('click', function() {
                     }
                 });
 
-                const customValue = currentCustomLabour;
+                const customValue = currentCustomLabour || name;
                 modalOpen = false;
                 currentCustomLabour = null;
                 labourModal.hide();
