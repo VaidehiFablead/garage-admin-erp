@@ -697,7 +697,7 @@
                     : (json_decode($jobCard->vehicle_photos ?? '[]', true) ?: []);
             @endphp
             @if (!empty($vehiclePhotos))
-                <div class="no-print" style="margin-top: 12px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc;">
+                <div style="margin-top: 12px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc;">
                     <div style="font-weight: bold; text-transform: uppercase; margin-bottom: 8px; font-size: 11px; color: #0f172a;">
                         Vehicle Photos ({{ count($vehiclePhotos) }})
                     </div>

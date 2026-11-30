@@ -708,6 +708,8 @@
                 </tr>
             </table>
 
+            @include('job-card.partials.pdf_vehicle_photos')
+
             {{-- Signatures --}}
             <table class="signature-table">
                 <tr>
