@@ -35,9 +35,14 @@
             margin-top: 0 !important;
             padding-top: 0 !important;
         }
-        /* .category-width{
-            width: 207px;
-        } */
+
+        .search-width {
+            width: 220px;
+        }
+
+        .category-width {
+            width: 200px;
+        }
 
         #filterCategory,
         #filterBrand {
@@ -64,8 +69,19 @@
             .category-width{
                 width: 207px;
             }
+            .search-width {
+                width: 230px;
+            }
         }
         @media screen and (max-width: 768px) {
+            .search-width,
+            .category-width {
+                width: 100% !important;
+            }
+            #filterCategory,
+            #filterBrand {
+                width: 100% !important;
+            }
             .table-scroll-top {
                 display: block;
                 -webkit-overflow-scrolling: touch !important;
@@ -417,12 +433,15 @@
         .search-input input {
             padding-left: 35px !important;
             border-radius: 5px;
+            height: 40px;
+            width: 100%;
         }
 
         .search-input {
             position: relative;
             display: flex;
             align-items: center;
+            width: 100%;
         }
 
         .btn-searchset {
@@ -703,10 +722,22 @@
         <div class="card">
             <div class="card-body">
                 <div
-                    class="d-flex flex-column flex-md-row justify-content-between align-items-md-center flex-wrap mb-3 gap-2">
+                    class="d-flex flex-column flex-md-row justify-content-between align-items-md-end flex-wrap mb-3 gap-2">
 
-                    <!-- Left: Filters -->
-                    <div class="d-flex gap-2">
+                    <!-- Left: Filters (Search, Category, Brand) in 1 row -->
+                    <div class="d-flex flex-wrap align-items-end gap-2">
+                        <!-- Search -->
+                        <div class="form-group mb-0 search-width">
+                            <label for="search-input" class="form-label mb-1">Search</label>
+                            <div class="search-input">
+                                <a class="btn btn-searchset">
+                                    <img src="{{ env('ImagePath') . 'admin/assets/img/icons/search-white.svg' }}"
+                                        alt="img">
+                                </a>
+                                <input type="text" id="search-input" class="form-control" placeholder="Search...">
+                            </div>
+                        </div>
+
                         <!-- Category Filter -->
                         <div class="form-group mb-0 category-width">
                             <label for="filterCategory" class="form-label mb-1">Category</label>
@@ -730,9 +761,8 @@
                         </div>
                     </div>
 
-
                     <!-- Right: Export Buttons -->
-                    <div class="d-flex flex-wrap gap-2 col-12 col-md-auto">
+                    <div class="d-flex flex-wrap gap-2 col-12 col-md-auto align-items-end">
                         <button id="exportAllChallan" class="btn btn-sm btn-success col-6 col-md-auto">
                             <i class="fas fa-file-excel me-1"></i> Excel
                         </button>
@@ -743,19 +773,6 @@
                             style="background:#1b2850; color:#fff; border:1px solid #1b2850;">
                             <i class="fas fa-barcode me-1"></i> All Barcodes
                         </button>
-                    </div>
-                </div>
-
-                <div class="mb-2">
-                    <div class="search-set d-flex justify-content-md-start justify-content-start w-100">
-                        <div class="search-path"></div>
-                        <div class="search-input">
-                            <a class="btn btn-searchset">
-                                <img src="{{ env('ImagePath') . 'admin/assets/img/icons/search-white.svg' }}"
-                                    alt="img">
-                            </a>
-                            <input type="text" id="search-input" class="form-control" placeholder="Search...">
-                        </div>
                     </div>
                 </div>
 
