@@ -1360,10 +1360,11 @@
                         } else if (selectedOnlineType === 'online_partially') {
                             $('#cashAmount').val('').prop('readonly', true);
                             $('#partialPaidFields').removeClass('d-none');
-
-
-
                             $('#upiAmountDiv').addClass('d-none');
+
+                            const remaining = parseFloat(window.currentRemainingAmount) || 0;
+                            const paid = parseFloat($('#partialAmount').val()) || 0;
+                            $('#pendingAmount').val(Math.max(0, remaining - paid).toFixed(2));
 
                             // $('#upiAmountInput').removeAttr(
                             //     'readonly'); // Optional: make editable if needed
@@ -1383,6 +1384,10 @@
                             $('#partialPaidFields').removeClass('d-none');
                             $('#fullyPaidFields').addClass('d-none');
                             $('#cashAmount').val('').prop('readonly', true);
+
+                            const remaining = parseFloat(window.currentRemainingAmount) || 0;
+                            const paid = parseFloat($('#partialAmount').val()) || 0;
+                            $('#pendingAmount').val(Math.max(0, remaining - paid).toFixed(2));
                         } else if (selected === 'cash_fully') {
                             $('#fullyPaidFields').removeClass('d-none');
                             $('#partialPaidFields').addClass('d-none');
@@ -1437,6 +1442,12 @@
                         } else if (selectedType === 'cash_online_partially') {
                             $('#partialCashOnlineFields').removeClass('d-none');
                             $('#cashAmount').val('').prop('readonly', true);
+
+                            const cashInit = parseFloat($('#cashOnlinePartialAmount').val()) || 0;
+                            const upiInit = parseFloat($('#upiOnlinePartialAmount').val()) || 0;
+                            const remInit = Math.max(0, (parseFloat(window.currentRemainingAmount) || 0) - (cashInit + upiInit));
+                            $('#remainingCashOnlineAmount').val(remInit.toFixed(2));
+
                             $('#cashOnlinePartialAmount, #upiOnlinePartialAmount').off('input').on(
                                 'input',
                                 function() {
