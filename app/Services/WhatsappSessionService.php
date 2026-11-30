@@ -318,24 +318,18 @@ class WhatsappSessionService
             if ($localPath !== '') {
                 $payload['local_path'] = $localPath;
             }
-            $response = $this->request('post', "/sessions/{$sessionId}/send-document", $payload, 60);
+            $response = null;
 
-            if ($response->status() === 413 || str_contains(strtolower($response->body()), 'too large')) {
-                Log::warning('WhatsappSessionService sendDocument got 413 too large; restarting bridge and retrying', [
-                    'session_id' => $sessionId,
-                    'to' => $cleanPhone,
-                ]);
-                $this->restartServer();
-                sleep(2);
-                // After restart, prefer local_path if available to keep payload tiny, else retry full payload
-                $retryPayload = $payload;
-                if ($localPath !== '' && file_exists($localPath)) {
-                    unset($retryPayload['media']);
-                }
-                $response = $this->request('post', "/sessions/{$sessionId}/send-document", $retryPayload, 60);
-                if (!$response->successful() && !isset($retryPayload['media'])) {
-                    $response = $this->request('post', "/sessions/{$sessionId}/send-document", $payload, 60);
-                }
+            // Try lightweight local_path payload first to avoid large base64 bodies
+            if ($localPath !== '') {
+                $lightPayload = $payload;
+                unset($lightPayload['media']);
+                $response = $this->request('post', "/sessions/{$sessionId}/send-document", $lightPayload, 60);
+            }
+
+            // Fallback to full base64 payload if local_path wasn't sent or wasn't supported
+            if ($response === null || (!$response->successful() && $response->status() === 400)) {
+                $response = $this->request('post', "/sessions/{$sessionId}/send-document", $payload, 60);
             }
 
             if ($response->successful()) {
@@ -441,14 +435,23 @@ class WhatsappSessionService
                         }
                     }
 
-                    $startCmd = "cd {$serverDir} && export PATH=\"\$PATH:/usr/local/bin:/usr/bin:~/.nvm/versions/node/$(ls ~/.nvm/versions/node 2>/dev/null | tail -n 1)/bin\"; nohup {$nodeBin} server.js >> {$serverDir}/server.log 2>&1 &";
+                    $nvmVersions = $home ? (@glob($home . '/.nvm/versions/node/*/bin') ?: []) : [];
+                    rsort($nvmVersions);
+                    $extraPath = !empty($nvmVersions[0]) ? ':' . $nvmVersions[0] : '';
+                    $startCmd = "cd {$serverDir} && export PATH=\"\$PATH:/usr/local/bin:/usr/bin{$extraPath}\"; nohup {$nodeBin} server.js >> {$serverDir}/server.log 2>&1 &";
                     @exec($startCmd);
                 }
             }
 
-            // Give the process 2 seconds to bind ports/sockets
-            sleep(2);
-            $isOnline = $this->isServiceOnline();
+            // Wait up to 5 seconds for Node server to bind port/socket
+            $isOnline = false;
+            for ($i = 0; $i < 10; $i++) {
+                usleep(500000);
+                if ($this->isServiceOnline()) {
+                    $isOnline = true;
+                    break;
+                }
+            }
 
             return [
                 'success' => $isOnline,
