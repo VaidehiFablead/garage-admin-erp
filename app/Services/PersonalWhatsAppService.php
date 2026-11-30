@@ -353,6 +353,7 @@ class PersonalWhatsAppService
         $sessionId = $row->sessionId();
         $bridge = self::bridge();
 
+        $pdfError = null;
         if ($attachPdf && !empty($invoiceMeta)) {
             $fileLabel = (string) data_get($invoiceMeta, 'file_name', 'document.pdf');
             $pdf = self::sendPdfDocument($row, $to, $fileLabel, $invoiceMeta);
@@ -361,10 +362,16 @@ class PersonalWhatsAppService
                 $bridge->sendMessage($sessionId, $to, $text);
                 return ['success' => true, 'message' => 'Sent with PDF.', 'pdf' => true];
             }
-            Log::warning('Personal WhatsApp PDF send failed; falling back to text', [
+            $pdfError = $pdf['message'] ?? 'unknown';
+            Log::warning('Personal WhatsApp PDF send failed; falling back to text with PDF link', [
                 'to' => $to,
-                'error' => $pdf['message'] ?? 'unknown',
+                'error' => $pdfError,
             ]);
+
+            $fileUrl = (string) data_get($invoiceMeta, 'file_url', '');
+            if ($fileUrl !== '') {
+                $text .= "\n\nPDF Link: " . $fileUrl;
+            }
         }
 
         $msg = $bridge->sendMessage($sessionId, $to, $text);
@@ -376,17 +383,11 @@ class PersonalWhatsAppService
             ];
         }
 
-        if ($attachPdf && !empty($invoiceMeta)) {
-            $fileLabel = (string) data_get($invoiceMeta, 'file_name', 'document.pdf');
-            $pdf = self::sendPdfDocument($row, $to, $fileLabel, $invoiceMeta);
-            if (! empty($pdf['success'])) {
-                return ['success' => true, 'message' => 'WhatsApp sent with PDF.', 'pdf' => true];
-            }
-
+        if ($pdfError !== null) {
             return [
                 'success' => true,
                 'pdf' => false,
-                'message' => 'Message sent, but the PDF could not be attached: ' . ($pdf['message'] ?? ''),
+                'message' => 'Message sent with PDF link, but file attachment failed: ' . $pdfError,
             ];
         }
 
