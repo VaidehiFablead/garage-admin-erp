@@ -125,6 +125,10 @@ class PersonalWhatsAppService
         $bridge = self::bridge();
         $online = $bridge->isServiceOnline();
         if (! $online) {
+            $restart = $bridge->restartServer();
+            $online = ! empty($restart['bridgeOnline']) || $bridge->isServiceOnline();
+        }
+        if (! $online) {
             return [
                 'connected' => false,
                 'state' => 'bridgeOffline',
