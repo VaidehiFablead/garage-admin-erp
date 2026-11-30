@@ -320,6 +320,24 @@ class WhatsappSessionService
             }
             $response = $this->request('post', "/sessions/{$sessionId}/send-document", $payload, 60);
 
+            if ($response->status() === 413 || str_contains(strtolower($response->body()), 'too large')) {
+                Log::warning('WhatsappSessionService sendDocument got 413 too large; restarting bridge and retrying', [
+                    'session_id' => $sessionId,
+                    'to' => $cleanPhone,
+                ]);
+                $this->restartServer();
+                sleep(2);
+                // After restart, prefer local_path if available to keep payload tiny, else retry full payload
+                $retryPayload = $payload;
+                if ($localPath !== '' && file_exists($localPath)) {
+                    unset($retryPayload['media']);
+                }
+                $response = $this->request('post', "/sessions/{$sessionId}/send-document", $retryPayload, 60);
+                if (!$response->successful() && !isset($retryPayload['media'])) {
+                    $response = $this->request('post', "/sessions/{$sessionId}/send-document", $payload, 60);
+                }
+            }
+
             if ($response->successful()) {
                 $data = $response->json();
 
