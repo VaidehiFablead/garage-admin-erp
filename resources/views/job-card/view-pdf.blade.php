@@ -691,6 +691,26 @@
                 </tr>
             </table>
 
+            @php
+                $vehiclePhotos = is_array($jobCard->vehicle_photos)
+                    ? $jobCard->vehicle_photos
+                    : (json_decode($jobCard->vehicle_photos ?? '[]', true) ?: []);
+            @endphp
+            @if (!empty($vehiclePhotos))
+                <div class="no-print" style="margin-top: 12px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc;">
+                    <div style="font-weight: bold; text-transform: uppercase; margin-bottom: 8px; font-size: 11px; color: #0f172a;">
+                        Vehicle Photos ({{ count($vehiclePhotos) }})
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                        @foreach ($vehiclePhotos as $photoPath)
+                            <a href="{{ asset('storage/' . ltrim($photoPath, '/')) }}" target="_blank" style="display: inline-block; border: 1px solid #cbd5e1; border-radius: 4px; overflow: hidden; width: 100px; height: 100px; background: #fff;">
+                                <img src="{{ asset('storage/' . ltrim($photoPath, '/')) }}" alt="Vehicle Photo" style="width: 100%; height: 100%; object-fit: cover;">
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             {{-- Signatures --}}
             <table class="signature-table">
                 <tr>

@@ -23,6 +23,7 @@ use App\Services\PersonalWhatsAppService;
 use App\Services\WhatsAppService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -626,6 +627,10 @@ class JobCardController extends Controller
 
             // Partial online
             'partial_amount' => 'nullable|required_if:type,Partially|numeric|min:0',
+
+            // Vehicle photos
+            'vehicle_photos' => 'nullable|array|max:10',
+            'vehicle_photos.*' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
         ];
 
         $messages = [
@@ -968,6 +973,13 @@ class JobCardController extends Controller
         }
         $validated['customer_id'] = $customer_id;
 
+        if (Schema::hasColumn('job_cards', 'vehicle_photos')) {
+            $uploadedPhotos = $this->handleVehiclePhotosUpload($request);
+            if (!empty($uploadedPhotos)) {
+                $validated['vehicle_photos'] = $uploadedPhotos;
+            }
+        }
+
         $jobCard = JobCard::create($validated);
 
         if ($jobCard && !$isQuotation) {
@@ -1065,6 +1077,8 @@ class JobCardController extends Controller
             'grand_total' => 'nullable|numeric',
             'remark_printable' => 'nullable|string',
             'remark_non_printable' => 'nullable|string',
+            'vehicle_photos' => 'nullable|array|max:10',
+            'vehicle_photos.*' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
         ];
         // dd($request->gst);
         $validator = Validator::make($request->all(), $rules);
@@ -1208,6 +1222,13 @@ class JobCardController extends Controller
 
         if ($request->input('action') === 'convert_invoice') {
             $validated['is_invoice'] = 1;
+        }
+
+        if (Schema::hasColumn('job_cards', 'vehicle_photos')) {
+            $existingPhotos = is_array($jobCard->vehicle_photos)
+                ? $jobCard->vehicle_photos
+                : (json_decode($jobCard->vehicle_photos ?? '[]', true) ?: []);
+            $validated['vehicle_photos'] = $this->handleVehiclePhotosUpload($request, $existingPhotos);
         }
 
         // Update the job card
@@ -2385,5 +2406,40 @@ class JobCardController extends Controller
             ]);
             return null;
         }
+    }
+
+    /**
+     * Handle uploading new vehicle photos and removing deleted ones.
+     */
+    private function handleVehiclePhotosUpload(Request $request, array $existingPhotos = []): array
+    {
+        $photos = array_values(array_filter($existingPhotos, fn ($p) => is_string($p) && trim($p) !== ''));
+
+        $removed = array_filter((array) $request->input('removed_vehicle_photos', []), 'is_string');
+        if (!empty($removed)) {
+            $photos = array_values(array_filter($photos, function ($path) use ($removed) {
+                if (in_array($path, $removed, true)) {
+                    if (Storage::disk('public')->exists($path)) {
+                        Storage::disk('public')->delete($path);
+                    }
+                    return false;
+                }
+                return true;
+            }));
+        }
+
+        if ($request->hasFile('vehicle_photos')) {
+            Storage::disk('public')->makeDirectory('job-cards/vehicle-photos');
+            foreach ((array) $request->file('vehicle_photos') as $file) {
+                if ($file && $file->isValid()) {
+                    $path = $file->store('job-cards/vehicle-photos', 'public');
+                    if ($path) {
+                        $photos[] = $path;
+                    }
+                }
+            }
+        }
+
+        return array_values($photos);
     }
 }

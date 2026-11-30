@@ -1140,6 +1140,8 @@
                         @endforeach
                     @endif
 
+                    @include('job-card.partials.vehicle_photos')
+
                     <hr>
                     {{-- Submit --}}
                     <div class="text-end d-flex justify-content-end flex-wrap gap-2">
@@ -1410,6 +1412,9 @@
             formData.set('parts_discount_type', $('#parts_discount_type').val());
             formData.set('parts_discount_amount', $('#parts_discount_amount').val());
 
+            if (typeof window.appendVehiclePhotosToFormData === 'function') {
+                window.appendVehiclePhotosToFormData(formData);
+            }
 
             $.ajax({
                 url: "{{ route('job_card.store') }}",
