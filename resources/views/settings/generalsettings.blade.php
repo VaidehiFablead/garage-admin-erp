@@ -1286,6 +1286,7 @@
                                 </div>
                             </div>
 
+                            {{--
                             <!-- 3. Rental Bill No Preview -->
                             <div class="order-format-card d-flex align-items-center justify-content-between p-3 mb-3" style="border: 1px solid #ffd8af; border-radius: 8px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.02);">
                                 <div class="d-flex align-items-center">
@@ -1331,6 +1332,7 @@
                                     </button>
                                 </div>
                             </div>
+                            --}}
 
                             <!-- 5. Quotation No Preview -->
                             <div class="order-format-card d-flex align-items-center justify-content-between p-3 mb-3" style="border: 1px solid #ffd8af; border-radius: 8px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.02);">
