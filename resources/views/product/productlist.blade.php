@@ -657,6 +657,422 @@
             letter-spacing: 0.5px;
             line-height: 1;
         }
+
+        /* ===== Responsive Mobile & Tablet Card + Filter Sheet ===== */
+        .mobile-product-filter-btn,
+        .mobile-filter-backdrop,
+        .mobile-filter-sheet,
+        .product-mobile-card {
+            display: none;
+        }
+
+        @media (max-width: 1035px) {
+            .product-filters-left {
+                width: 100%;
+                display: flex !important;
+                align-items: center !important;
+                gap: 8px !important;
+            }
+
+            .product-filters-left .search-width {
+                flex: 1 1 auto !important;
+                width: auto !important;
+                min-width: 0;
+            }
+
+            .product-filters-left .search-width label {
+                display: none;
+            }
+
+            .product-filters-left .category-width {
+                display: none !important;
+            }
+
+            .mobile-product-filter-btn {
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
+                width: 40px;
+                height: 38px;
+                flex: 0 0 40px;
+                border: 0;
+                border-radius: 8px;
+                background: #ef3f5f;
+                color: #fff;
+                font-size: 14px;
+                cursor: pointer;
+                box-shadow: 0 2px 6px rgba(239, 63, 95, 0.25);
+            }
+
+            .mobile-filter-backdrop {
+                background: rgba(15, 23, 42, 0.54);
+                display: none;
+                inset: 0;
+                position: fixed;
+                z-index: 19990;
+            }
+
+            .mobile-filter-backdrop.show {
+                display: block;
+            }
+
+            .mobile-filter-sheet {
+                background: #fff;
+                border-radius: 12px 12px 0 0;
+                bottom: 0;
+                box-shadow: 0 -10px 28px rgba(15, 23, 42, 0.18);
+                display: block;
+                left: 0;
+                padding: 0;
+                position: fixed;
+                right: 0;
+                transform: translateY(105%);
+                transition: transform 0.22s ease;
+                z-index: 20000;
+            }
+
+            .mobile-filter-sheet.show {
+                transform: translateY(0);
+            }
+
+            .mobile-filter-header {
+                align-items: center;
+                border-bottom: 1px solid #edf0f6;
+                display: flex;
+                justify-content: space-between;
+                padding: 14px 16px;
+            }
+
+            .mobile-filter-header h6 {
+                color: #092c4c;
+                font-size: 14px;
+                font-weight: 800;
+                margin: 0;
+            }
+
+            .mobile-filter-close {
+                background: transparent;
+                border: 0;
+                color: #2f6fed;
+                font-size: 18px;
+                line-height: 1;
+                padding: 0 2px;
+                cursor: pointer;
+            }
+
+            .mobile-filter-body {
+                padding: 14px 16px;
+            }
+
+            .mobile-filter-body label {
+                color: #344054;
+                display: block;
+                font-size: 12px;
+                font-weight: 700;
+                margin-bottom: 6px;
+            }
+
+            .mobile-filter-body .form-select {
+                border: 1px solid #dbe2ec;
+                border-radius: 8px;
+                color: #475467;
+                font-size: 13px;
+                height: 40px;
+                margin-bottom: 14px;
+            }
+
+            .mobile-filter-footer {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+                padding: 0 16px 16px;
+            }
+
+            .mobile-filter-footer .btn {
+                border-radius: 999px;
+                font-size: 13px;
+                font-weight: 700;
+                min-height: 40px;
+            }
+
+            .mobile-filter-clear {
+                background: #eef1f6;
+                border-color: #eef1f6;
+                color: #475467;
+            }
+
+            .mobile-filter-apply {
+                background: #ef3f5f;
+                border-color: #ef3f5f;
+                color: #fff;
+            }
+
+            .table-scroll-top {
+                display: none !important;
+            }
+
+            .table-responsive {
+                overflow: visible !important;
+            }
+
+            table.datanew {
+                display: block !important;
+                width: 100% !important;
+                border: 0 !important;
+            }
+
+            table.datanew thead {
+                display: none !important;
+            }
+
+            table.datanew tbody {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 10px !important;
+                width: 100% !important;
+            }
+
+            @media (max-width: 767.98px) {
+                table.datanew tbody {
+                    grid-template-columns: 1fr !important;
+                    gap: 8px !important;
+                }
+            }
+
+            table.datanew tbody tr {
+                background: #fff !important;
+                border: 1px solid #edf0f6 !important;
+                border-radius: 10px !important;
+                box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
+                display: flex !important;
+                flex-direction: column !important;
+                height: 100% !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                width: 100% !important;
+            }
+
+            table.datanew tbody tr.product-details-row {
+                display: none !important;
+            }
+
+            table.datanew tbody td {
+                border: 0 !important;
+                padding: 0 !important;
+                background: transparent !important;
+            }
+
+            table.datanew tbody td:first-child {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 100% !important;
+                max-width: none !important;
+                height: 100% !important;
+                padding: 0 !important;
+            }
+
+            table.datanew tbody td:nth-child(n+2) {
+                display: none !important;
+            }
+
+            .product-desktop-cell {
+                display: none !important;
+            }
+
+            .product-mobile-card {
+                display: grid !important;
+                grid-template-columns: 44px minmax(0, 1fr);
+                column-gap: 10px;
+                width: 100%;
+                height: 100%;
+                box-sizing: border-box;
+                padding: 10px 12px 8px;
+            }
+
+            .product-mobile-card .product-mobile-img {
+                align-items: center;
+                background: #f8fafc;
+                border: 1px solid #edf0f6;
+                border-radius: 8px;
+                display: flex;
+                height: 44px;
+                justify-content: center;
+                overflow: hidden;
+                width: 44px;
+            }
+
+            .product-mobile-card .product-mobile-img img {
+                height: 100%;
+                object-fit: cover;
+                width: 100%;
+            }
+
+            .product-mobile-main {
+                min-width: 0;
+            }
+
+            .product-mobile-title-row {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 8px;
+            }
+
+            .product-mobile-name-wrap {
+                flex: 1 1 auto;
+                min-width: 0;
+                display: flex;
+                align-items: baseline;
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+
+            .product-mobile-title {
+                color: #001b44 !important;
+                display: inline-block;
+                font-size: 12px;
+                font-weight: 800;
+                line-height: 1.25;
+                margin: 0 !important;
+                text-decoration: none !important;
+                text-transform: uppercase;
+                overflow-wrap: anywhere;
+                text-align: left !important;
+            }
+
+            .product-mobile-unit {
+                font-size: 9px;
+                font-weight: 700;
+                color: #728197;
+                background: #eef1f6;
+                border-radius: 999px;
+                padding: 2px 6px;
+                text-transform: uppercase;
+                white-space: nowrap;
+            }
+
+            .product-mobile-price {
+                color: #001b44;
+                font-size: 12px;
+                font-weight: 900;
+                line-height: 1.2;
+                white-space: nowrap;
+                flex: 0 0 auto;
+            }
+
+            .product-mobile-meta {
+                align-items: center;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-top: 4px;
+            }
+
+            .product-mobile-code {
+                color: #667085;
+                font-size: 10px;
+                font-weight: 600;
+            }
+
+            .product-mobile-badge {
+                background: #ffe8e8;
+                border-radius: 999px;
+                color: #ff4d4f;
+                font-size: 9px;
+                font-weight: 800;
+                line-height: 1;
+                padding: 3px 6px;
+                text-transform: uppercase;
+                white-space: nowrap;
+            }
+
+            .product-mobile-bottom {
+                grid-column: 1 / -1;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                margin-top: 8px;
+                padding-top: 8px;
+                border-top: 1px dashed #edf0f6;
+            }
+
+            .product-mobile-stats {
+                display: flex;
+                flex: 1 1 auto;
+                flex-wrap: wrap;
+                gap: 6px 14px;
+                min-width: 0;
+            }
+
+            .product-mobile-stat {
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .product-mobile-stat span {
+                color: #8a94a6;
+                font-size: 9px;
+                font-weight: 600;
+                line-height: 1.1;
+            }
+
+            .product-mobile-stat strong {
+                color: #092c4c;
+                font-size: 11px;
+                font-weight: 800;
+                line-height: 1.2;
+                max-width: 110px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .product-mobile-stat.is-low strong {
+                color: #dc3545;
+            }
+
+            .product-mobile-actions {
+                flex: 0 0 auto;
+                display: flex;
+                align-items: center;
+                gap: 4px;
+            }
+
+            .product-mobile-actions .print-barcode-btn,
+            .product-mobile-actions .action-menu-toggle {
+                width: 28px;
+                height: 28px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                background: transparent;
+                border: 0;
+                color: #7d8ba0;
+                padding: 0;
+            }
+
+            .product-mobile-actions .dropdown-menu {
+                min-width: 140px;
+                font-size: 13px;
+                z-index: 1050;
+            }
+        }
+
+        @media screen and (min-width: 1036px) {
+            .mobile-product-filter-btn,
+            .mobile-filter-backdrop,
+            .mobile-filter-sheet,
+            .product-mobile-card {
+                display: none !important;
+            }
+
+            .product-desktop-cell {
+                display: flex !important;
+                align-items: center;
+            }
+        }
     </style>
     @if (session('error'))
         <div class="alert alert-danger" id="error-message">
@@ -725,7 +1141,7 @@
                     class="d-flex flex-column flex-md-row justify-content-between align-items-md-end flex-wrap mb-3 gap-2">
 
                     <!-- Left: Filters (Search, Category, Brand) in 1 row -->
-                    <div class="d-flex flex-wrap align-items-end gap-2">
+                    <div class="d-flex flex-wrap align-items-end gap-2 product-filters-left">
                         <!-- Search -->
                         <div class="form-group mb-0 search-width">
                             <label for="search-input" class="form-label mb-1">Search</label>
@@ -737,6 +1153,10 @@
                                 <input type="text" id="search-input" class="form-control" placeholder="Search...">
                             </div>
                         </div>
+
+                        <button type="button" class="mobile-product-filter-btn" id="mobileProductFilterBtn" aria-label="Filter products">
+                            <i class="fas fa-filter"></i>
+                        </button>
 
                         <!-- Category Filter -->
                         <div class="form-group mb-0 category-width">
@@ -824,6 +1244,27 @@
                         </ul>
                     </nav>
                 </div>
+            </div>
+        </div>
+
+        <div class="mobile-filter-backdrop" id="mobileProductFilterBackdrop"></div>
+        <div class="mobile-filter-sheet" id="mobileProductFilterSheet" aria-hidden="true">
+            <div class="mobile-filter-header">
+                <h6>Filter By</h6>
+                <button type="button" class="mobile-filter-close" id="mobileProductFilterClose" aria-label="Close filter">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="mobile-filter-body">
+                <label for="mobileFilterCategory">Category</label>
+                <select id="mobileFilterCategory" class="form-select"></select>
+
+                <label for="mobileFilterBrand">Brand</label>
+                <select id="mobileFilterBrand" class="form-select"></select>
+            </div>
+            <div class="mobile-filter-footer">
+                <button type="button" class="btn mobile-filter-clear" id="mobileProductFilterClear">Clear</button>
+                <button type="button" class="btn mobile-filter-apply" id="mobileProductFilterApply">Apply</button>
             </div>
         </div>
 
@@ -1174,6 +1615,44 @@
             };
 
             // Handle search input
+            function syncMobileFilterSelects() {
+                $('#mobileFilterCategory').html($('#filterCategory').html()).val($('#filterCategory').val() || '');
+                $('#mobileFilterBrand').html($('#filterBrand').html()).val($('#filterBrand').val() || '');
+            }
+
+            function openMobileProductFilter() {
+                syncMobileFilterSelects();
+                $('#mobileProductFilterBackdrop, #mobileProductFilterSheet').addClass('show');
+                $('#mobileProductFilterSheet').attr('aria-hidden', 'false');
+            }
+
+            function closeMobileProductFilter() {
+                $('#mobileProductFilterBackdrop, #mobileProductFilterSheet').removeClass('show');
+                $('#mobileProductFilterSheet').attr('aria-hidden', 'true');
+            }
+
+            $('#mobileProductFilterBtn').on('click', function() {
+                openMobileProductFilter();
+            });
+
+            $('#mobileProductFilterClose, #mobileProductFilterBackdrop').on('click', function() {
+                closeMobileProductFilter();
+            });
+
+            $('#mobileProductFilterApply').on('click', function() {
+                $('#filterCategory').val($('#mobileFilterCategory').val()).trigger('change.select2');
+                $('#filterBrand').val($('#mobileFilterBrand').val()).trigger('change.select2');
+                closeMobileProductFilter();
+                fetchProducts(1);
+            });
+
+            $('#mobileProductFilterClear').on('click', function() {
+                $('#mobileFilterCategory, #mobileFilterBrand').val('');
+                $('#filterCategory, #filterBrand').val('').trigger('change.select2');
+                closeMobileProductFilter();
+                fetchProducts(1);
+            });
+
             $('#search-input').on('keyup', function() {
                 searchQuery = $(this).val();
                 fetchProducts(1);
@@ -1285,8 +1764,78 @@
                                     quantityDisplay: quantityDisplay
                                 };
 
+                                const isLowStock = (quantity !== 'N/A' && parseInt(quantity) <= lowStockThreshold);
+                                const mobileProductCard = `
+                                    <div class="product-mobile-card">
+                                        <a href="/product-view/${product.id}" class="product-mobile-img">
+                                            <img src="${productImage}" alt="product">
+                                        </a>
+
+                                        <div class="product-mobile-main">
+                                            <div class="product-mobile-title-row">
+                                                <div class="product-mobile-name-wrap">
+                                                    <a href="/product-view/${product.id}" class="product-mobile-title">${productName}</a>
+                                                    ${unitName !== 'N/A' ? `<span class="product-mobile-unit">${unitName}</span>` : ''}
+                                                </div>
+                                                <span class="product-mobile-price">${formattedPrice}</span>
+                                            </div>
+                                            <div class="product-mobile-meta">
+                                                ${isLowStock ? '<span class="product-mobile-badge">Low Stock</span>' : ''}
+                                                <span class="product-mobile-code">SKU: ${sku}</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="product-mobile-bottom">
+                                            <div class="product-mobile-stats">
+                                                <div class="product-mobile-stat ${isLowStock ? 'is-low' : ''}">
+                                                    <span>Qty</span>
+                                                    <strong>${quantity}</strong>
+                                                </div>
+                                                <div class="product-mobile-stat">
+                                                    <span>Category</span>
+                                                    <strong>${categoryName}</strong>
+                                                </div>
+                                                <div class="product-mobile-stat">
+                                                    <span>Brand</span>
+                                                    <strong>${brandName}</strong>
+                                                </div>
+                                            </div>
+                                            <div class="product-mobile-actions">
+                                                <a class="print-barcode-btn" href="javascript:void(0);" data-id="${product.id}" data-barcode="${product.barcode || product.SKU || ''}" data-name="${productName}" data-price="${product.price || ''}" data-mrp="${product.price || ''}" data-sku="${product.SKU || ''}" title="Print Barcode">
+                                                    <i class="fas fa-print" style="color: #092C4C; font-size: 14px;"></i>
+                                                </a>
+                                                <div class="dropdown">
+                                                    <button class="btn action-menu-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Actions">
+                                                        <i class="fas fa-ellipsis-v"></i>
+                                                    </button>
+                                                    <div class="dropdown-menu dropdown-menu-end">
+                                                        @if (app('hasPermission')(1, 'view'))
+                                                            <a class="dropdown-item" href="/inventory-View/${product.id}">
+                                                                <i class="fas fa-history me-2"></i> History
+                                                            </a>
+                                                            <a class="dropdown-item" href="/product-view/${product.id}">
+                                                                <i class="fas fa-eye me-2"></i> View
+                                                            </a>
+                                                        @endif
+                                                        @if (app('hasPermission')(1, 'edit'))
+                                                            <a class="dropdown-item" href="/edit-product/${product.id}">
+                                                                <i class="fas fa-edit me-2"></i> Edit
+                                                            </a>
+                                                        @endif
+                                                        @if (app('hasPermission')(1, 'delete'))
+                                                            <a class="dropdown-item text-danger delete-product" data-id="${product.id}" href="javascript:void(0);">
+                                                                <i class="fas fa-trash me-2"></i> Delete
+                                                            </a>
+                                                        @endif
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+
                                 tableBody.push([
-                                    `<div style="display: flex; align-items: center;">
+                                    `<div class="product-desktop-cell" style="display: flex; align-items: center;">
                                     
                                     <a href="/product-view/${product.id}" class="product-img mb-1">
                                         <img src="${productImage}" alt="product" style="max-width: 60px;">
@@ -1295,7 +1844,8 @@
                                         ${productName}
                                     </a>
                                   
-                                </div>`,
+                                </div>
+                                ${mobileProductCard}`,
                                     detailsToggle,
                                     sku,
                                     categoryName,
