@@ -22,11 +22,13 @@ class StaffController extends Controller
             }
         }
 
+        $this->ensureJobCardModuleExists();
         $modules = Module::all();
         return view('staff/addstaff',compact('modules'));
     }
     public function edit_staff(Request $request)
     {
+        $this->ensureJobCardModuleExists();
         $modules = Module::all();
         // dd($modules);
         return view('staff/editstaff', compact('modules'));
@@ -38,5 +40,28 @@ class StaffController extends Controller
     public function staff_view($id)
     {
         return view('staff.view_staff', ['id' => $id]);
+    }
+
+    /**
+     * Ensure the Job Card module (ID 16) exists in the modules table for staff permissions.
+     */
+    private function ensureJobCardModuleExists(): void
+    {
+        if (!Module::where('module', 'Job Card')->exists()) {
+            if (!Module::where('id', 16)->exists()) {
+                \DB::table('modules')->insert([
+                    'id' => 16,
+                    'module' => 'Job Card',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            } else {
+                \DB::table('modules')->insert([
+                    'module' => 'Job Card',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
     }
 }
