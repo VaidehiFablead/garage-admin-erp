@@ -740,7 +740,7 @@
 
                         {{-- PARTS TAB --}}
                         <div class="tab-pane fade" id="parts">
-                            <div class="row">
+                            <div class="row d-none">
                                 <div class="col-md-4">
                                     <label class="form-label d-block">Select Items</label>
                                     <select id="partsSelect" name="parts_details[]" class="form-control mb-3 select2"
@@ -748,8 +748,6 @@
                                 </div>
                             </div>
 
-
-                            <br>
                             <div class="table-responsive">
                                 <table class="table table-bordered" id="partsTable">
                                     <thead>
@@ -763,6 +761,10 @@
                                     </thead>
                                     <tbody></tbody>
                                 </table>
+                            </div>
+
+                            <div class="row mt-2">
+                                @include('job-card.partials.parts_search_bar')
                             </div>
                         </div>
 
@@ -1889,6 +1891,45 @@
             let partsModalOpen = false;
             let currentCustomPart = null;
 
+            function openPartsModal(name, customValue) {
+                partsModalOpen = true;
+                currentCustomPart = customValue || name || null;
+                $('#partsName').val(name || '');
+                $('#partsHSN').val('');
+                $('#partsPrice').val('');
+
+                const token = localStorage.getItem('authToken') || '';
+                const selectedSubAdminId = localStorage.getItem('selectedSubAdminId') || '';
+                $('#partsCategory').html('<option value="">Loading...</option>');
+                $.ajax({
+                    url: '/api/getAllCategory',
+                    type: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token
+                    },
+                    data: selectedSubAdminId ? {
+                        selectedSubAdminId: selectedSubAdminId
+                    } : {},
+                    success: function (res) {
+                        if (res && res.status && Array.isArray(res.data)) {
+                            const options = ['<option value="">Select Category</option>']
+                                .concat(res.data.map(c =>
+                                    `<option value="${c.id}">${c.name}</option>`));
+                            $('#partsCategory').html(options.join(''));
+                        } else {
+                            $('#partsCategory').html(
+                                '<option value="">No categories</option>');
+                        }
+                    },
+                    error: function () {
+                        $('#partsCategory').html(
+                            '<option value="">Failed to load</option>');
+                    }
+                });
+                partsModal.show();
+            }
+            window.openPartsModal = openPartsModal;
+
             // Open modal on new custom tag select
             $('#partsSelect').on('select2:select', function (e) {
                 const data = e.params.data;
@@ -1896,42 +1937,7 @@
                 const text = data.text;
                 const isCustom = isNaN(parseInt(value));
                 if (isCustom && !partsModalOpen) {
-                    partsModalOpen = true;
-                    currentCustomPart = value;
-                    $('#partsName').val(text);
-                    $('#partsHSN').val('');
-                    $('#partsPrice').val('');
-
-                    // Load categories for modal select (your existing ajax)
-                    const token = localStorage.getItem('authToken') || '';
-                    const selectedSubAdminId = localStorage.getItem('selectedSubAdminId') || '';
-                    $('#partsCategory').html('<option value="">Loading...</option>');
-                    $.ajax({
-                        url: '/api/getAllCategory',
-                        type: 'GET',
-                        headers: {
-                            'Authorization': 'Bearer ' + token
-                        },
-                        data: selectedSubAdminId ? {
-                            selectedSubAdminId: selectedSubAdminId
-                        } : {},
-                        success: function (res) {
-                            if (res && res.status && Array.isArray(res.data)) {
-                                const options = ['<option value="">Select Category</option>']
-                                    .concat(res.data.map(c =>
-                                        `<option value="${c.id}">${c.name}</option>`));
-                                $('#partsCategory').html(options.join(''));
-                            } else {
-                                $('#partsCategory').html(
-                                    '<option value="">No categories</option>');
-                            }
-                        },
-                        error: function () {
-                            $('#partsCategory').html(
-                                '<option value="">Failed to load</option>');
-                        }
-                    });
-                    partsModal.show();
+                    openPartsModal(text, value);
                 }
             });
                 $(document).ready(function () {
@@ -2257,7 +2263,7 @@ $(document).on('click', '.btn-delete-part', function () {
                     },
                     success: function (res) {
                         partsModal.hide();
-                        const customValue = currentCustomPart;
+                        const customValue = currentCustomPart || name;
                         partsModalOpen = false;
                         currentCustomPart = null;
 
@@ -2300,7 +2306,7 @@ $(document).on('click', '.btn-delete-part', function () {
                     },
                     error: function () {
                         // keep local option if ajax fails
-                        const customValue = currentCustomPart;
+                        const customValue = currentCustomPart || name;
                         partsModal.hide();
                         partsModalOpen = false;
                         currentCustomPart = null;
