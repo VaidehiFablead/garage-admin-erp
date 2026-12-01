@@ -33,7 +33,10 @@ class ExpenseTypeController extends Controller
             'branch_id' => $userId,
         ]);
 
-        return response()->json(['message' => 'Expense type added successfully.']);
+        return response()->json([
+            'message' => 'Expense type added successfully.',
+            'data' => $expenseType,
+        ]);
     }
 
     // Example: ExpenseTypeController.php

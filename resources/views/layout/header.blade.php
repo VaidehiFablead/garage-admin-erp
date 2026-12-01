@@ -259,7 +259,7 @@
                 </div>
             </div>
         @endif
-                @if (auth()->user() && auth()->user()->role === 'staff')
+                @if (auth()->user() && strtolower(auth()->user()->role ?? '') === 'staff' && tenant_has_module(['Attendance', 'HR']) && (app('hasPermission')(9, 'view') || app('hasPermission')(9, 'add')))
                     <button class="btn btn-sm align-items-center justify-content-center me-3 btn-check-in" style="height: 36px; background-color: #ff9f43; color: white; display: none; border: none;">
                         <i class="fa fa-sign-in me-2" aria-hidden="true"></i> <span class="header-btn-text">Check In</span>
                     </button>
