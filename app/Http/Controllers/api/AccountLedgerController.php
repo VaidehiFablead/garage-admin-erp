@@ -1140,154 +1140,89 @@ class AccountLedgerController extends Controller
             $sheet->setCellValue("A{$row}", 'Vehicle Number')->setCellValue("B{$row}", $vehicleNumber ?: '-');
             $row += 2;
 
-            // === Paid Section ===
-            $sheet->setCellValue("A{$row}", '--- PAID PAYMENTS ---');
-            $sheet->getStyle("A{$row}")->getFont()->setBold(true)->getColor()->setRGB('1F4E78');
-            $row++;
+            $ledgerEntries = $this->buildUnifiedLedgerEntries($type, $paidPayments, $pendingPayments);
 
-            $headers = $type === 'customer'
-                ? ['Job Card #', 'Total Amount', 'Discount Amount', 'Paid Amount', 'Payment Date', 'Payment Method', 'Vehicle No.', 'Type']
-                : ['Purchase #', 'Total Amount', 'Paid Amount', 'Payment Date', 'Payment Method', 'Vendor Name'];
-
+            // === Write Unified Ledger Header Row ===
+            $headers = ['Date', 'Particulars', 'Vch Type', 'Vch No.', 'Debit', 'Credit'];
             $col = 'A';
             foreach ($headers as $header) {
                 $sheet->setCellValue("{$col}{$row}", $header);
                 $sheet->getStyle("{$col}{$row}")->getFont()->setBold(true);
-                $sheet->getStyle("{$col}{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('D9E1F2');
-                $sheet->getStyle("{$col}{$row}")->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+                $sheet->getStyle("{$col}{$row}")->getFill()
+                    ->setFillType(Fill::FILL_SOLID)
+                    ->getStartColor()->setARGB('FFFF9F43');
+                $sheet->getStyle("{$col}{$row}")->getFont()->getColor()->setARGB('FFFFFFFF');
                 $sheet->getStyle("{$col}{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
                 $col++;
             }
             $row++;
 
-            // === Paid Data ===
-            $totalPaid = 0;
-            foreach ($paidPayments as $payment) {
-                if ($type === 'customer') {
-                    if (!empty($payment->jobcard)) {
-                        $jobcard = $payment->jobcard;
-                    } elseif (!empty($payment->order)) {
-                        $jobcard = $payment->order;
-                    } else {
-                        $jobcard = null;
-                    }
-                } else {
-                    $jobcard = $payment;
+            $totalDebit = 0;
+            $totalCredit = 0;
+            foreach ($ledgerEntries as $entry) {
+                $sheet->setCellValueExplicit("A{$row}", $entry['date'], \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+                $sheet->setCellValue("B{$row}", $entry['particulars']);
+                $sheet->setCellValue("C{$row}", $entry['vch_type']);
+                $sheet->setCellValueExplicit("D{$row}", (string) $entry['vch_no'], \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+                $sheet->setCellValue("E{$row}", $entry['debit'] > 0 ? $entry['debit'] : '');
+                $sheet->setCellValue("F{$row}", $entry['credit'] > 0 ? $entry['credit'] : '');
+
+                if ($entry['debit'] > 0) {
+                    $sheet->getStyle("E{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
                 }
-                if ($type === 'vendor') {
-
-                $sheet->setCellValue("A{$row}", $payment->invoice_number ?? '-');
-                $sheet->setCellValue("B{$row}", $payment->total_amount ?? '-');
-                $sheet->setCellValue("C{$row}", $payment->paid_amount ?? '-');
-                $sheet->setCellValue("D{$row}", $payment->date ?? '-');
-                $sheet->setCellValue("E{$row}", $payment->payment_method ?? '-');
-                $sheet->setCellValue("F{$row}", $payment->vendor->name ?? '-');
-                // $sheet->setCellValue("G{$row}", '-');
-
-            } else {
-                $sheet->setCellValue("A{$row}", $jobcard->job_card_number ?? ($jobcard->order_number ?? ($jobcard->bill_no ?? '-')));
-                // $sheet->setCellValue("B{$row}", $jobcard->total_subtotal_amount ?? ($jobcard->total_amount ?? ($jobcard->payable_amount ?? '-')));
-                $sheet->setCellValue("B{$row}",
-                    $jobcard->total_subtotal_amount
-                    ?? $jobcard->total_amount
-                    ?? '-'
-                );
-                $sheet->setCellValue("C{$row}", $payment->discount_amount ?? '-');
-                $sheet->setCellValue("D{$row}", $payment->payment_amount);
-                $sheet->setCellValue("E{$row}", $payment->payment_date ?? ($jobcard->created_at ?? '-'));
-                $sheet->setCellValue("F{$row}", $payment->payment_method ?? ($jobcard->payment_mode ?? '-'));
-                $sheet->setCellValue("G{$row}",
-                    isset($payment->jobcard) ? ($payment->jobcard->vehicle_no ?? '-') : '-'
-                );
-                $sheet->setCellValue("H{$row}", $jobcard->type ?? '-');
-            }
-
-                // foreach (range('A', 'H') as $colLetter) {
-                //     $sheet->getStyle("{$colLetter}{$row}")->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-                // }
-                $lastColumn = $type === 'vendor' ? 'F' : 'H';
-
-                foreach (range('A', $lastColumn) as $colLetter) {
-                    $sheet->getStyle("{$colLetter}{$row}")
-                        ->getBorders()->getAllBorders()
-                        ->setBorderStyle(Border::BORDER_THIN);
+                if ($entry['credit'] > 0) {
+                    $sheet->getStyle("F{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
                 }
-                // $totalPaid += floatval($payment->payment_amount);
-                $totalPaid += floatval(
-        $type === 'vendor'
-            ? ($payment->paid_amount ?? 0)
-            : ($payment->payment_amount ?? 0)
-        );
+                if (!empty($entry['bold'])) {
+                    $sheet->getStyle("A{$row}:F{$row}")->getFont()->setBold(true);
+                }
+
+                $totalDebit += $entry['debit'];
+                $totalCredit += $entry['credit'];
                 $row++;
             }
 
-            // === Total Paid ===
-            $sheet->setCellValue("A{$row}", 'Total Paid Amount');
-            $sheet->setCellValue("D{$row}", number_format($totalPaid, 2));
-            $sheet->getStyle("A{$row}:G{$row}")->getFont()->setBold(true);
-            $row += 2;
-
-            // === Pending Section ===
-            $sheet->setCellValue("A{$row}", '--- PENDING PAYMENTS ---');
-            $sheet->getStyle("A{$row}")->getFont()->setBold(true)->getColor()->setRGB('9C0006');
+            // Total Transactions row
+            $sheet->setCellValue("A{$row}", 'Total Transactions:');
+            $sheet->mergeCells("A{$row}:D{$row}");
+            $sheet->getStyle("A{$row}:F{$row}")->getFont()->setBold(true);
+            $sheet->getStyle("A{$row}:F{$row}")->getBorders()->getTop()->setBorderStyle(Border::BORDER_MEDIUM);
+            $sheet->setCellValue("E{$row}", $totalDebit);
+            $sheet->setCellValue("F{$row}", $totalCredit);
+            $sheet->getStyle("E{$row}:F{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
             $row++;
 
-            $headers = $type === 'customer'
-                ? ['Job Card #', 'Total Amount', 'Remaining Amount', 'Type', 'Vehicle No.']
-                : ['Purchase #', 'Total Amount', 'Remaining Amount', 'Vendor Name'];
-
-            $col = 'A';
-
-            foreach ($headers as $header) {
-                $sheet->setCellValue("{$col}{$row}", $header);
-                $sheet->getStyle("{$col}{$row}")->getFont()->setBold(true);
-                $sheet->getStyle("{$col}{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('F4CCCC');
-                $sheet->getStyle("{$col}{$row}")->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-                $sheet->getStyle("{$col}{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $col++;
+            // Closing Balance row
+            $diff = abs($totalDebit - $totalCredit);
+            $closingDebit = $totalDebit < $totalCredit ? $diff : 0;
+            $closingCredit = $totalCredit < $totalDebit ? $diff : 0;
+            $sheet->setCellValue("A{$row}", 'Closing Balance:');
+            $sheet->mergeCells("A{$row}:D{$row}");
+            $sheet->getStyle("A{$row}:F{$row}")->getFont()->setBold(true);
+            $sheet->getStyle("A{$row}:F{$row}")->getFill()
+                ->setFillType(Fill::FILL_SOLID)
+                ->getStartColor()->setARGB('FFF1F2F4');
+            $sheet->setCellValue("E{$row}", $closingDebit > 0 ? $closingDebit : '-');
+            $sheet->setCellValue("F{$row}", $closingCredit > 0 ? $closingCredit : '-');
+            if ($closingDebit > 0) {
+                $sheet->getStyle("E{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
+            }
+            if ($closingCredit > 0) {
+                $sheet->getStyle("F{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
             }
             $row++;
 
-            $totalPending = 0;
-            foreach ($pendingPayments as $pending) {
-                // dd($pending);
-                // $sheet->setCellValue("A{$row}", $pending->job_card_number ?? ($pending->order_number ?? ($pending->bill_no ?? '-')));
-                $sheet->setCellValue("A{$row}",
-                    $type === 'vendor'
-                        ? ($pending->invoice_number ?? '-')
-                        : ($pending->job_card_number ?? ($pending->order_number ?? '-'))
-                );
-                $sheet->setCellValue("B{$row}", $pending->total_subtotal_amount ?? ($pending->total_amount ?? ($pending->payable_amount ?? '-')));
-                $sheet->setCellValue("C{$row}", $pending->remaining_amount);
-                // $sheet->setCellValue("D{$row}", $pending->type ?? '-');
-                // $sheet->setCellValue("E{$row}", $type === 'customer'
-                //     ? ($pending->vehicle_no ?? '-')
-                //     : ($pending->vendor->name ?? '-'));
-                if ($type === 'customer') {
-                    $sheet->setCellValue("D{$row}", $pending->type ?? '-');
-                    $sheet->setCellValue("E{$row}", $pending->vehicle_no ?? '-');
-                } else {
-                    $sheet->setCellValue("D{$row}", $pending->vendor->name ?? '-');
-                }
-                // foreach (range('A', 'E') as $colLetter) {
-                //     $sheet->getStyle("{$colLetter}{$row}")->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-                // }
-                $lastColumn = $type === 'vendor' ? 'D' : 'E';
+            // Grand totals row
+            $grandTotal = $totalDebit + $closingDebit;
+            $sheet->mergeCells("A{$row}:D{$row}");
+            $sheet->getStyle("A{$row}:F{$row}")->getFont()->setBold(true);
+            $sheet->getStyle("A{$row}:F{$row}")->getFont()->getColor()->setARGB('FFD62B2B');
+            $sheet->getStyle("A{$row}:F{$row}")->getBorders()->getBottom()->setBorderStyle(Border::BORDER_MEDIUM);
+            $sheet->setCellValue("E{$row}", $grandTotal);
+            $sheet->setCellValue("F{$row}", $grandTotal);
+            $sheet->getStyle("E{$row}:F{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
 
-                foreach (range('A', $lastColumn) as $colLetter) {
-                    $sheet->getStyle("{$colLetter}{$row}")
-                        ->getBorders()->getAllBorders()
-                        ->setBorderStyle(Border::BORDER_THIN);
-                }
-                $totalPending += floatval($pending->remaining_amount);
-                $row++;
-            }
-
-            $sheet->setCellValue("A{$row}", 'Total Pending Amount');
-            $sheet->setCellValue("C{$row}", number_format($totalPending, 2));
-            $sheet->getStyle("A{$row}:E{$row}")->getFont()->setBold(true);
-
-            foreach (range('A', 'G') as $colLetter) {
+            foreach (range('A', 'F') as $colLetter) {
                 $sheet->getColumnDimension($colLetter)->setAutoSize(true);
             }
 
@@ -1825,9 +1760,17 @@ class AccountLedgerController extends Controller
                     ], 400);
                 }
 
+                $ledgerEntries = $this->buildUnifiedLedgerEntries($type, $paidPayments, $pendingPayments);
+                $partyId = $type === 'customer' ? $customerId : $vendorId;
+                $party = !empty($partyId) ? User::find($partyId) : null;
+
                 // ---------------- PDF ----------------
                 $pdf = Pdf::loadView('account_ledger.pdf', [
                     'type' => $type,
+                    'ledgerEntries' => $ledgerEntries,
+                    'party' => $party,
+                    'userName' => $customerName ?? $vendorName,
+                    'gstNum' => $request->input('gst_num') ?? ($party->gst_number ?? null),
                     'paidPayments' => $paidPayments,
                     'pendingPayments' => $pendingPayments,
                     'subAdminId' => $branchId,
@@ -1846,4 +1789,151 @@ class AccountLedgerController extends Controller
                 ], 500);
             }
         }
+
+    private function buildUnifiedLedgerEntries(?string $type, $paidPayments, $pendingPayments): array
+    {
+        $entries = [];
+
+        if ($type === 'customer') {
+            $bills = [];
+
+            foreach ($paidPayments as $payment) {
+                $doc = $payment->jobcard ?? ($payment->order ?? null);
+                if ($doc) {
+                    $isJobCard = !empty($payment->jobcard);
+                    $key = $isJobCard
+                        ? 'jc_' . ($doc->id ?? $doc->job_card_number ?? '')
+                        : 'ord_' . ($doc->id ?? $doc->order_number ?? '');
+
+                    if (!isset($bills[$key])) {
+                        $bills[$key] = [
+                            'is_job_card' => $isJobCard,
+                            'vch_no' => $doc->job_card_number ?? ($doc->order_number ?? '-'),
+                            'amount' => floatval($doc->total_subtotal_amount ?? ($doc->total_amount ?? 0)),
+                            'date' => $doc->date ?? ($doc->created_at ?? null),
+                            'vehicle_no' => $doc->vehicle_no ?? '',
+                        ];
+                    }
+                }
+            }
+
+            foreach ($pendingPayments as $pending) {
+                $isJobCard = !empty($pending->job_card_number);
+                $key = $isJobCard
+                    ? 'jc_' . ($pending->id ?? $pending->job_card_number ?? '')
+                    : 'ord_' . ($pending->id ?? $pending->order_number ?? '');
+
+                if (!isset($bills[$key])) {
+                    $bills[$key] = [
+                        'is_job_card' => $isJobCard,
+                        'vch_no' => $pending->job_card_number ?? ($pending->order_number ?? '-'),
+                        'amount' => floatval($pending->total_subtotal_amount ?? ($pending->total_amount ?? 0)),
+                        'date' => $pending->date ?? ($pending->created_at ?? null),
+                        'vehicle_no' => $pending->vehicle_no ?? '',
+                    ];
+                }
+            }
+
+            foreach ($bills as $bill) {
+                $sortDate = $bill['date'] ?: '1970-01-01';
+                $entries[] = [
+                    'sort_date' => (string) $sortDate,
+                    'date' => $bill['date'] ? \Carbon\Carbon::parse($bill['date'])->format('d-m-Y') : '-',
+                    'particulars' => $bill['is_job_card']
+                        ? ('Job Card' . (!empty($bill['vehicle_no']) ? ' (' . $bill['vehicle_no'] . ')' : ''))
+                        : 'Tax Invoice',
+                    'vch_type' => $bill['is_job_card'] ? 'Job Card' : 'Sale',
+                    'vch_no' => $bill['vch_no'],
+                    'debit' => $bill['amount'],
+                    'credit' => 0.0,
+                    'bold' => false,
+                ];
+            }
+
+            foreach ($paidPayments as $payment) {
+                $amt = floatval($payment->payment_amount ?? 0);
+                if ($amt <= 0) {
+                    continue;
+                }
+                $doc = $payment->jobcard ?? ($payment->order ?? null);
+                $payDate = $payment->payment_date ?? ($doc->date ?? ($doc->created_at ?? null));
+                $method = ucfirst($payment->payment_method ?? 'Payment');
+
+                $entries[] = [
+                    'sort_date' => (string) ($payDate ?: '1970-01-01'),
+                    'date' => $payDate ? \Carbon\Carbon::parse($payDate)->format('d-m-Y') : '-',
+                    'particulars' => $method . ' Payment',
+                    'vch_type' => 'Payment',
+                    'vch_no' => $doc->job_card_number ?? ($doc->order_number ?? '-'),
+                    'debit' => 0.0,
+                    'credit' => $amt,
+                    'bold' => false,
+                ];
+            }
+        } elseif ($type === 'vendor') {
+            $bills = [];
+
+            foreach ($paidPayments as $payment) {
+                $key = 'pur_' . ($payment->invoice_id ?? ($payment->invoice_number ?? ($payment->id ?? '')));
+                if (!isset($bills[$key])) {
+                    $bills[$key] = [
+                        'vch_no' => $payment->invoice_number ?? ($payment->invoice_id ?? '-'),
+                        'amount' => floatval($payment->total_amount ?? ($payment->grand_total ?? 0)),
+                        'date' => $payment->date ?? ($payment->purchase_date ?? ($payment->created_at ?? null)),
+                    ];
+                }
+            }
+
+            foreach ($pendingPayments as $pending) {
+                $key = 'pur_' . ($pending->invoice_id ?? ($pending->invoice_number ?? ($pending->id ?? '')));
+                if (!isset($bills[$key])) {
+                    $bills[$key] = [
+                        'vch_no' => $pending->invoice_number ?? ($pending->id ?? '-'),
+                        'amount' => floatval($pending->total_amount ?? ($pending->grand_total ?? 0)),
+                        'date' => $pending->date ?? ($pending->purchase_date ?? ($pending->created_at ?? null)),
+                    ];
+                }
+            }
+
+            foreach ($bills as $bill) {
+                $sortDate = $bill['date'] ?: '1970-01-01';
+                $entries[] = [
+                    'sort_date' => (string) $sortDate,
+                    'date' => $bill['date'] ? \Carbon\Carbon::parse($bill['date'])->format('d-m-Y') : '-',
+                    'particulars' => 'Purchase Invoice',
+                    'vch_type' => 'Purchase',
+                    'vch_no' => $bill['vch_no'],
+                    'debit' => 0.0,
+                    'credit' => $bill['amount'],
+                    'bold' => false,
+                ];
+            }
+
+            foreach ($paidPayments as $payment) {
+                $amt = floatval($payment->paid_amount ?? 0);
+                if ($amt <= 0) {
+                    continue;
+                }
+                $payDate = $payment->date ?? ($payment->payment_date ?? ($payment->created_at ?? null));
+                $method = ucfirst($payment->payment_mode ?? ($payment->payment_method ?? 'Payment'));
+
+                $entries[] = [
+                    'sort_date' => (string) ($payDate ?: '1970-01-01'),
+                    'date' => $payDate ? \Carbon\Carbon::parse($payDate)->format('d-m-Y') : '-',
+                    'particulars' => $method . ' Payment',
+                    'vch_type' => 'Payment',
+                    'vch_no' => $payment->invoice_number ?? ($payment->invoice_id ?? '-'),
+                    'debit' => $amt,
+                    'credit' => 0.0,
+                    'bold' => false,
+                ];
+            }
+        }
+
+        usort($entries, function ($a, $b) {
+            return strtotime($a['sort_date']) <=> strtotime($b['sort_date']);
+        });
+
+        return $entries;
+    }
     }
