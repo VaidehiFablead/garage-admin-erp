@@ -1534,6 +1534,17 @@ class PurchaseController extends Controller
                 $paymentStatus  = 'pending';
             }
 
+            $allowedStatuses = ['completed', 'partially', 'pending'];
+            if ($request->filled('status') && in_array(strtolower((string) $request->input('status')), $allowedStatuses, true)) {
+                $purchaseStatus = strtolower((string) $request->input('status'));
+            }
+            if ($request->filled('payment_status') && in_array(strtolower((string) $request->input('payment_status')), $allowedStatuses, true)) {
+                $paymentStatus = strtolower((string) $request->input('payment_status'));
+                if ($paymentStatus === 'completed') {
+                    $remaining = 0;
+                }
+            }
+
             /* ===============================
            5️⃣ UPDATE INVOICE & ITEMS
         =============================== */
