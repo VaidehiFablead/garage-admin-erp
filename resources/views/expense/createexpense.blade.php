@@ -76,8 +76,8 @@
                         <div class="form-group">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <label class="mb-0">Expense Type</label>
-                                <button type="button" class="btn btn-sm btn-added py-0 px-2" data-bs-toggle="modal" data-bs-target="#addExpenseTypeModal" style="font-size: 12px; line-height: 22px;">
-                                    + Add
+                                <button type="button" class="btn btn-sm d-inline-flex align-items-center justify-content-center p-0" data-bs-toggle="modal" data-bs-target="#addExpenseTypeModal" title="Add Expense Type" style="width: 22px; height: 22px; background-color: #ff9f43; color: #ffffff; border: none; border-radius: 4px; font-size: 13px; font-weight: 700;">
+                                    +
                                 </button>
                             </div>
                             <select class="select" name="expense_type_id" id="expense_type_id">
