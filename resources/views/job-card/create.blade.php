@@ -747,9 +747,8 @@
                         <div class="tab-content mt-3">
                             {{-- LABOUR TAB --}}
                             <div class="tab-pane fade show active" id="labour">
-                                <div class="row">
-                                    @include('job-card.partials.labour_search_bar')
-                                    <div class="col-md-4 d-none">
+                                <div class="row d-none">
+                                    <div class="col-md-4">
                                         <select id="labourSelect" class="form-control mb-3 select2" multiple {{ empty($labourService) ? 'disabled' : '' }}>
                                             @if (empty($labourService))
                                                 <option value="">No labour services found</option>
@@ -766,20 +765,6 @@
                                     </div>
                                 </div>
 
-
-                                <br>
-
-                                <!-- <div class="row mb-3">
-                                                                        <div class="col-md-4">
-                                                                            <label class="form-label d-block"><strong>With GST</strong></label>
-                                                                            <div class="form-check form-switch">
-                                                                                <input class="form-check-input gst-option" type="checkbox" id="with_gst">
-                                                                                <label class="form-check-label" for="with_gst"></label>
-                                                                            </div>
-                                                                        </div>
-                                                                    </div> -->
-
-
                                 <div class="table-responsive">
                                     <table class="table table-bordered" id="labourTable">
                                         <thead>
@@ -787,6 +772,10 @@
                                         </thead>
                                         <tbody></tbody>
                                     </table>
+                                </div>
+
+                                <div class="row mt-2">
+                                    @include('job-card.partials.labour_search_bar')
                                 </div>
                             </div>
 
