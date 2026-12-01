@@ -22,13 +22,13 @@ class StaffController extends Controller
             }
         }
 
-        $this->ensureJobCardModuleExists();
+        $this->ensureRequiredModulesExist();
         $modules = Module::all();
         return view('staff/addstaff',compact('modules'));
     }
     public function edit_staff(Request $request)
     {
-        $this->ensureJobCardModuleExists();
+        $this->ensureRequiredModulesExist();
         $modules = Module::all();
         // dd($modules);
         return view('staff/editstaff', compact('modules'));
@@ -43,21 +43,27 @@ class StaffController extends Controller
     }
 
     /**
-     * Ensure the Job Card module (ID 16) exists in the modules table for staff permissions.
+     * Ensure required Garage ERP modules exist in the modules table for staff permissions.
      */
-    private function ensureJobCardModuleExists(): void
+    private function ensureRequiredModulesExist(): void
     {
-        if (!Module::where('module', 'Job Card')->exists()) {
-            if (!Module::where('id', 16)->exists()) {
+        $requiredModules = [
+            ['id' => 1,  'module' => 'Items'],
+            ['id' => 16, 'module' => 'Job Card'],
+            ['id' => 18, 'module' => 'Categories'],
+            ['id' => 19, 'module' => 'Brands'],
+            ['id' => 20, 'module' => 'Labour Services'],
+            ['id' => 22, 'module' => 'Units'],
+            ['id' => 51, 'module' => 'Type Master'],
+            ['id' => 52, 'module' => 'Material Master'],
+        ];
+
+        foreach ($requiredModules as $mod) {
+            if (!Module::where('id', $mod['id'])->exists()
+                && !Module::where('module', $mod['module'])->exists()) {
                 \DB::table('modules')->insert([
-                    'id' => 16,
-                    'module' => 'Job Card',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            } else {
-                \DB::table('modules')->insert([
-                    'module' => 'Job Card',
+                    'id' => $mod['id'],
+                    'module' => $mod['module'],
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
