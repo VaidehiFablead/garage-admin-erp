@@ -775,6 +775,7 @@ class JobCardController extends Controller
         $user = Auth::user();
         $branchIdForModel = (int) (session('selectedSubAdminId') ?? ($user->branch_id ?? $user->id));
         $validated['model'] = $this->resolveModelId($validated['model_make'], $branchIdForModel);
+        $validated['technician'] = $this->resolveTechnicianId($validated['technician'], $branchIdForModel);
         $validated['remark'] = $validated['remark_printable'];
         // $validated['payment_method'] = $validated['paid_by'] ?? 'Cash';
         if ($action === 'generate_bill') {
@@ -1121,6 +1122,7 @@ class JobCardController extends Controller
         $user = Auth::user();
         $branchIdForModel = (int) (session('selectedSubAdminId') ?? ($user->branch_id ?? $user->id));
         $validated['model'] = $this->resolveModelId($validated['model_make'], $branchIdForModel);
+        $validated['technician'] = $this->resolveTechnicianId($validated['technician'], $branchIdForModel);
         $validated['remark'] = $validated['remark_printable'];
         $validated['remark_printable'] = $request->remark_printable ?? '';
         $validated['remark_non_printable'] = $request->remark_non_printable ?? '';
@@ -2045,6 +2047,34 @@ class JobCardController extends Controller
         );
 
         return (string) $model->id;
+    }
+
+    private function resolveTechnicianId(string $technician, int $branchId): string
+    {
+        $trimmed = trim($technician);
+        if (is_numeric($trimmed) && User::where('id', (int) $trimmed)->exists()) {
+            return (string) ((int) $trimmed);
+        }
+
+        $existing = User::whereIn('role', ['Staff', 'staff'])
+            ->where('branch_id', $branchId)
+            ->where('isDeleted', 0)
+            ->where('name', $trimmed)
+            ->first();
+
+        if ($existing) {
+            return (string) $existing->id;
+        }
+
+        $staff = User::create([
+            'name' => $trimmed,
+            'role' => 'staff',
+            'branch_id' => $branchId,
+            'isDeleted' => 0,
+            'password' => bcrypt(\Illuminate\Support\Str::random(16)),
+        ]);
+
+        return (string) $staff->id;
     }
 
     /**

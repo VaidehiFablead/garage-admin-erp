@@ -1300,6 +1300,14 @@
                 width: '100%',
                 tags: true
             });
+
+            // Technician - allow searching and quick-adding new technician on Enter
+            $('#technician').select2({
+                placeholder: "Select or Add Technician",
+                allowClear: true,
+                width: '100%',
+                tags: true
+            });
         });
     </script>
 
