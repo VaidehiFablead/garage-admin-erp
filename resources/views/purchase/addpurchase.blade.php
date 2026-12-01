@@ -864,16 +864,30 @@
                     $targetRow = $('.form-row').last();
                 }
                 
-                // Populate category first and trigger change
+                const productData = products.find(p => p.id == productId);
+
+                // Ensure category option exists (e.g. when product belongs to another branch's category)
                 const $catSelect = $targetRow.find('.category-select');
+                if (categoryId && $catSelect.find(`option[value="${categoryId}"]`).length === 0) {
+                    const catName = (productData && productData.category_name) ? productData.category_name : ('Category #' + categoryId);
+                    $catSelect.append(`<option value="${categoryId}">${catName}</option>`);
+                }
                 $catSelect.val(categoryId).trigger('change');
                 
-                // Then populate product (delaying slightly to allow category select event list to run)
+                // Then populate product (ensuring option exists and is enabled)
                 setTimeout(() => {
                     const $prodSelect = $targetRow.find('.product-select');
+                    $prodSelect.prop('disabled', false);
+                    if (productId && $prodSelect.find(`option[value="${productId}"]`).length === 0 && productData) {
+                        let gstVal = typeof productData.product_gst === 'object'
+                            ? JSON.stringify(productData.product_gst)
+                            : (productData.product_gst || '');
+                        $prodSelect.append(
+                            `<option value="${productData.id}" data-price="${productData.price}" data-gst-option="${productData.gst_option}" data-gst='${gstVal}'>${productData.name}</option>`
+                        );
+                    }
                     $prodSelect.val(productId).trigger('change');
                     
-                    const productData = products.find(p => p.id == productId);
                     if (productData) {
                         $targetRow.find('.price-input').val(parseFloat(productData.price)).trigger('input');
                         $targetRow.find('.quantity-input').val(1).trigger('input');

@@ -91,18 +91,20 @@ class PurchaseController extends Controller
         $taxes      = TaxRate::where('branch_id', $branch_id)->where('isDeleted', 0)->where('status', 'active')->get();
         // $banks      = \App\Models\BankMaster::where('branch_id', $branch_id)->where('isDeleted', 0)->where('status', 1)->get();
         // $products      = Product::where('isDeleted', 0)->get();
-        $products = Product::where('isDeleted', 0)
+        $products = Product::with('category')
+            ->where('isDeleted', 0)
             ->where('status', 'active')
             ->get();
         $productsArray = $products->map(function ($product) {
             return [
-                'id'          => $product->id,
-                'name'        => $product->name,
-                'category_id' => $product->category_id,
-                'price'       => $product->price,
-                'product_gst' => $product->product_gst,
-                'gst_option'  => $product->gst_option,
-                'image_url'   => $product->image_url[0] ?? asset('admin/assets/img/product/noimage.png'),
+                'id'            => $product->id,
+                'name'          => $product->name,
+                'category_id'   => $product->category_id,
+                'category_name' => optional($product->category)->name ?? '',
+                'price'         => $product->price,
+                'product_gst'   => $product->product_gst,
+                'gst_option'    => $product->gst_option,
+                'image_url'     => $product->image_url[0] ?? asset('admin/assets/img/product/noimage.png'),
             ];
         });
         $settings         = DB::table('settings')->first();
