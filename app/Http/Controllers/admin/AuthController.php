@@ -53,6 +53,7 @@ class AuthController extends Controller
         $user = auth()->user();
         $userRole = $user->role ?? '';
         $userId   = $user->id ?? null;
+        $isStaff  = strtolower($userRole) === 'staff';
 
         if (strtolower($userRole) === 'staff' && !app('hasPermission')(7, 'view')) {
             return redirect()->route('auth.staff-dashboard');
@@ -97,6 +98,7 @@ class AuthController extends Controller
             ->where('subbranch_id', $filterId)
             ->where('type', 'jobCard')
             ->where('isDeleted', 0)
+            ->when($isStaff, fn($q) => $q->where(fn($sq) => $sq->where('user_id', $userId)->orWhere('technician', $userId)))
             ->whereBetween('date', [$start1, $end1])
             ->count();
             // dd($totalJobCards);
@@ -110,6 +112,7 @@ class AuthController extends Controller
             ->where('subbranch_id', $filterId)
             ->where('type', 'dailyData')
             ->where('isDeleted', 0)
+            ->when($isStaff, fn($q) => $q->where(fn($sq) => $sq->where('user_id', $userId)->orWhere('technician', $userId)))
             ->whereBetween('record_date', [$start1, $end1])
             ->count();
 
@@ -178,6 +181,7 @@ class AuthController extends Controller
         $totalJobcardAmount = \DB::table('job_cards')
             ->where('job_cards.subbranch_id', $filterId)
             ->where('job_cards.isDeleted', '!=', 1)
+            ->when($isStaff, fn($q) => $q->where(fn($sq) => $sq->where('job_cards.user_id', $userId)->orWhere('job_cards.technician', $userId)))
             ->whereBetween('job_cards.date', [$start1, $end1]) // ✅ use jobcard.date
             ->whereNull('job_cards.old_job_card')
             ->sum('job_cards.total_subtotal_amount');
@@ -186,6 +190,7 @@ class AuthController extends Controller
             ->join('job_cards', 'payment_store.jobcard_id', '=', 'job_cards.id')
             ->where('job_cards.subbranch_id', $filterId)
             ->where('payment_store.isDeleted', '!=', 1)
+            ->when($isStaff, fn($q) => $q->where(fn($sq) => $sq->where('job_cards.user_id', $userId)->orWhere('job_cards.technician', $userId)))
             ->whereBetween('job_cards.date', [$start1, $end1]) // ✅ match jobcard date range
             ->sum('payment_store.payment_amount');
 
@@ -208,6 +213,7 @@ class AuthController extends Controller
         // Base totals
         $totalPurchaseAmount = PurchaseInvoice::where('isDeleted', '!=', 1)
             ->where('branch_id', $filterId)
+            ->when($isStaff, fn($q) => $q->where('created_by', $userId))
             ->sum('grand_total');
 
         // $totalCollection = DB::table('payment_store')
@@ -229,6 +235,7 @@ class AuthController extends Controller
             ->where('payment_store.isDeleted', '!=', 1)
             ->whereBetween('payment_store.payment_date', [$start, $end])
             ->when($filterId, fn($q) => $q->where('job_cards.subbranch_id', $filterId))
+            ->when($isStaff, fn($q) => $q->where(fn($sq) => $sq->where('job_cards.user_id', $userId)->orWhere('job_cards.technician', $userId)))
             ->sum('payment_store.payment_amount');
 
         $totalOrders = DB::table('payment_store')
@@ -253,6 +260,7 @@ class AuthController extends Controller
         //     ->sum('amount');
         $totalExpenseAmount = Expense::where('isDeleted', '!=', 1)
             ->where('branch_id', $filterId)
+            ->when($isStaff, fn($q) => $q->where('created_by', $userId))
             ->whereBetween('expense_date', [
                 Carbon::parse($start)->format('Y-m-d'),
                 Carbon::parse($end)->format('Y-m-d')
@@ -274,10 +282,12 @@ class AuthController extends Controller
         // Invoice counts
         $purchaseInvoiceCount = PurchaseInvoice::where('isDeleted', '!=', 1)
             ->where('branch_id', $filterId)
+            ->when($isStaff, fn($q) => $q->where('created_by', $userId))
             ->count();
 
         $salesInvoiceCount = JobCard::where('isDeleted', 0)
             ->where('subbranch_id', $filterId)
+            ->when($isStaff, fn($q) => $q->where(fn($sq) => $sq->where('user_id', $userId)->orWhere('technician', $userId)))
             ->when(Schema::hasColumn('job_cards', 'is_invoice'), fn($q) => $q->where('is_invoice', 1), fn($q) => $q->where('type', 'jobCard'))
             ->count();
 
@@ -285,6 +295,7 @@ class AuthController extends Controller
             $quotationCount = DB::table('job_cards')
                 ->where('isDeleted', '!=', 1)
                 // ->where('branch_id', $filterId)
+                ->when($isStaff, fn($q) => $q->where(fn($sq) => $sq->where('user_id', $userId)->orWhere('technician', $userId)))
                 ->where('quotation_status', 'job_cards')
                 ->count();
         } else {
@@ -366,6 +377,7 @@ class AuthController extends Controller
         $latestSales = JobCard::where('type', 'jobCard')
             ->with(['customer', 'technicianUser', 'paymentStore'])
             ->where('subbranch_id', $filterId)
+            ->when($isStaff, fn($q) => $q->where(fn($sq) => $sq->where('user_id', $userId)->orWhere('technician', $userId)))
             ->where('isDeleted', 0)
             ->orderBy('id', 'desc')
             ->take(4)
@@ -377,10 +389,11 @@ class AuthController extends Controller
         // Purchase chart & latest 4 purchases from JobCard
         $purchasesData = [];
         $latestPurchases = collect(); // default empty collection
-        if (in_array($userRole, ['admin', 'sub-admin', 'purchase-manager', 'inventory-manager'])) {
+        if (in_array(strtolower($userRole), ['admin', 'sub-admin', 'purchase-manager', 'inventory-manager', 'staff'])) {
             $purchasesData = JobCard::where('type', 'dailyData')
                 ->where('isDeleted', 0)
                 ->where('subbranch_id', $filterId)
+                ->when($isStaff, fn($q) => $q->where(fn($sq) => $sq->where('user_id', $userId)->orWhere('technician', $userId)))
                 ->selectRaw('MONTH(created_at) as month, SUM(total_subtotal_amount) as total')
                 ->groupByRaw('MONTH(created_at)')
                 ->pluck('total', 'month')
@@ -391,6 +404,7 @@ class AuthController extends Controller
                 ->with(['customer', 'technicianUser', 'paymentStore'])
                 ->where('isDeleted', 0)
                 ->where('subbranch_id', $filterId)
+                ->when($isStaff, fn($q) => $q->where(fn($sq) => $sq->where('user_id', $userId)->orWhere('technician', $userId)))
                 ->orderBy('created_at', 'desc')
                 ->take(4)
                 ->get();
@@ -802,10 +816,13 @@ class AuthController extends Controller
         }
 
         // Decide branch filter value (default to 1)
-        $branchId = auth()->user()->id; // default branch
-        if (!empty($selectedSubAdminId)) {
+        $authUser = auth()->user();
+        $userId   = $authUser->id ?? null;
+        $isStaff  = strtolower($authUser->role ?? '') === 'staff';
+        $branchId = $isStaff && !empty($authUser->branch_id) ? (int) $authUser->branch_id : $userId; // default branch
+        if (!$isStaff && !empty($selectedSubAdminId)) {
             $branchId = $selectedSubAdminId;
-        } elseif (!empty($filterId)) {
+        } elseif (!$isStaff && !empty($filterId)) {
             $branchId = $filterId;
         }
         $start1 = Carbon::parse($start)->format('Y-m-d');
@@ -818,6 +835,7 @@ class AuthController extends Controller
             ->where('job_cards.isDeleted', '!=', 1) // exclude deleted jobcards too
             ->whereBetween('job_cards.date', [$start1, $end1])
             ->when($branchId, fn($q) => $q->where('job_cards.subbranch_id', $branchId))
+            ->when($isStaff, fn($q) => $q->where(fn($sq) => $sq->where('job_cards.user_id', $userId)->orWhere('job_cards.technician', $userId)))
             ->sum('payment_store.payment_amount');
 
         // Inside filterData()
@@ -838,6 +856,7 @@ class AuthController extends Controller
             ->where('job_cards.isDeleted', '!=', 1) // exclude deleted jobcards too
             ->whereBetween('job_cards.date', [$start1, $end1])
             ->when($branchId, fn($q) => $q->where('job_cards.subbranch_id', $branchId))
+            ->when($isStaff, fn($q) => $q->where(fn($sq) => $sq->where('job_cards.user_id', $userId)->orWhere('job_cards.technician', $userId)))
             ->sum('payment_store.payment_amount');
 
 
@@ -1008,6 +1027,7 @@ class AuthController extends Controller
         $user = auth()->user();
         $userRole = $user->role ?? '';
         $userId   = $user->id ?? null;
+        $isStaff  = strtolower($userRole) === 'staff';
 
         // Determine branch ID filter
         $selectedSubAdminId = $selectedSubAdminId;
@@ -1153,6 +1173,7 @@ class AuthController extends Controller
         $totalJobcardAmount = \DB::table('job_cards')
             ->where('job_cards.subbranch_id', $filterId)
             ->where('job_cards.isDeleted', '!=', 1)
+            ->when($isStaff, fn($q) => $q->where(fn($sq) => $sq->where('job_cards.user_id', $userId)->orWhere('job_cards.technician', $userId)))
             ->whereBetween('job_cards.date', [$start1, $end1]) // ✅ use jobcard.date
             ->whereNull('job_cards.old_job_card')
             ->sum('job_cards.total_subtotal_amount');
@@ -1161,6 +1182,7 @@ class AuthController extends Controller
             ->join('job_cards', 'payment_store.jobcard_id', '=', 'job_cards.id')
             ->where('job_cards.subbranch_id', $filterId)
             ->where('payment_store.isDeleted', '!=', 1)
+            ->when($isStaff, fn($q) => $q->where(fn($sq) => $sq->where('job_cards.user_id', $userId)->orWhere('job_cards.technician', $userId)))
             ->whereBetween('job_cards.date', [$start1, $end1]) // ✅ match jobcard date range
             ->sum('payment_store.payment_amount');
 
@@ -1184,6 +1206,7 @@ class AuthController extends Controller
         // Base totals
         $totalPurchaseAmount = PurchaseInvoice::where('isDeleted', '!=', 1)
             ->where('branch_id', $filterId)
+            ->when($isStaff, fn($q) => $q->where('created_by', $userId))
             ->sum('grand_total');
 
         $totalCollection = DB::table('payment_store')
@@ -1225,6 +1248,7 @@ class AuthController extends Controller
         //     ->sum('amount');
         $totalExpenseAmount = Expense::where('isDeleted', '!=', 1)
             ->where('branch_id', $filterId)
+            ->when($isStaff, fn($q) => $q->where('created_by', $userId))
             ->whereBetween('expense_date', [
                 Carbon::parse($start)->format('Y-m-d'),
                 Carbon::parse($end)->format('Y-m-d')
@@ -1523,6 +1547,9 @@ class AuthController extends Controller
         if ($filterId) {
             $salesDataQuery->where('subbranch_id', $filterId);
         }
+        if (strtolower((string) $userRole) === 'staff' && $userId) {
+            $salesDataQuery->where(fn($sq) => $sq->where('user_id', $userId)->orWhere('technician', $userId));
+        }
 
         $salesData = $salesDataQuery
             ->selectRaw('DAY(created_at) as day, SUM(total_subtotal_amount) as total')
@@ -1549,6 +1576,9 @@ class AuthController extends Controller
         if ($filterId) {
             $purchaseDataQuery->where('subbranch_id', $filterId);
         }
+        if (strtolower((string) $userRole) === 'staff' && $userId) {
+            $purchaseDataQuery->where(fn($sq) => $sq->where('user_id', $userId)->orWhere('technician', $userId));
+        }
 
         $purchaseData = $purchaseDataQuery
             ->selectRaw('DAY(created_at) as day, SUM(total_subtotal_amount) as total')
@@ -1574,6 +1604,9 @@ class AuthController extends Controller
         if ($filterId) {
             $salesDataQuery->where('subbranch_id', $filterId);
         }
+        if (strtolower((string) $userRole) === 'staff' && $userId) {
+            $salesDataQuery->where(fn($sq) => $sq->where('user_id', $userId)->orWhere('technician', $userId));
+        }
 
         $salesData = $salesDataQuery
             ->selectRaw('MONTH(date) as month, SUM(total_subtotal_amount) as total')
@@ -1597,6 +1630,9 @@ class AuthController extends Controller
 
         if ($filterId) {
             $purchaseDataQuery->where('subbranch_id', $filterId);
+        }
+        if (strtolower((string) $userRole) === 'staff' && $userId) {
+            $purchaseDataQuery->where(fn($sq) => $sq->where('user_id', $userId)->orWhere('technician', $userId));
         }
 
         $purchaseData = $purchaseDataQuery
