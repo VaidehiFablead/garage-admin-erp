@@ -41,7 +41,7 @@
                 <i class="fas fa-wallet me-1 text-primary"></i> Payment Options
             </h6>
             <span class="badge bg-light text-dark border" id="invPaymentSummaryBadge" style="font-size: 12px;">
-                Total: ₹<span id="invPayableTotalText">0.00</span>
+                Total: ₹<span id="invPayableTotalText">0.00</span> &nbsp;|&nbsp; Pending: ₹<span id="invPendingTotalText">0.00</span>
             </span>
         </div>
 
@@ -183,6 +183,7 @@
             const hEmiDur = document.getElementById('inv_emi_duration');
             const hCalcEmi = document.getElementById('inv_calculated_emi');
             const totalText = document.getElementById('invPayableTotalText');
+            const pendingText = document.getElementById('invPendingTotalText');
 
             if (!tiles.length || !hMode) return;
 
@@ -204,6 +205,7 @@
 
                 if (activeMode === 'pending') {
                     detailsPanel.classList.add('d-none');
+                    if (pendingText) pendingText.textContent = total.toFixed(2);
                     hAmount.value = '0';
                     hCash.value = '0';
                     hUpi.value = '0';
@@ -226,6 +228,7 @@
                         enterInput.value = total.toFixed(2);
                         enterInput.readOnly = true;
                         pendingInput.value = '0.00';
+                        if (pendingText) pendingText.textContent = '0.00';
                         hAmount.value = total.toFixed(2);
                         hCash.value = activeMode === 'cash' ? total.toFixed(2) : '0';
                         hUpi.value = activeMode === 'online' ? total.toFixed(2) : '0';
@@ -234,6 +237,7 @@
                         const paid = Math.max(0, parseFloat(enterInput.value) || 0);
                         const pending = Math.max(0, total - paid);
                         pendingInput.value = pending.toFixed(2);
+                        if (pendingText) pendingText.textContent = pending.toFixed(2);
                         hAmount.value = paid.toFixed(2);
                         hCash.value = activeMode === 'cash' ? paid.toFixed(2) : '0';
                         hUpi.value = activeMode === 'online' ? paid.toFixed(2) : '0';
@@ -257,6 +261,7 @@
                     }
                     const pending = Math.max(0, total - (cashVal + onlineVal));
                     splitPendingInput.value = pending.toFixed(2);
+                    if (pendingText) pendingText.textContent = pending.toFixed(2);
                     hCash.value = cashVal.toFixed(2);
                     hUpi.value = onlineVal.toFixed(2);
                     hAmount.value = (cashVal + onlineVal).toFixed(2);
@@ -271,6 +276,7 @@
                     const pending = Math.max(0, total - monthly);
                     emiMonthlyInput.value = monthly.toFixed(2);
                     emiPendingInput.value = pending.toFixed(2);
+                    if (pendingText) pendingText.textContent = pending.toFixed(2);
                     hPaidType.value = 'partial';
                     hEmiDur.value = String(months);
                     hCalcEmi.value = monthly.toFixed(2);
