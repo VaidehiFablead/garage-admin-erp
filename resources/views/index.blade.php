@@ -1094,7 +1094,7 @@
         @endif
 
         <div class="row">
-            @if ($showErpJobCardChart && $canShowJobCard && in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin', 'Staff']))
+            @if ($showErpJobCardChart && $canShowJobCard && in_array(strtolower($role), ['inventory-manager', 'sales-manager', 'admin', 'sub-admin', 'staff']))
                 <div class="col-lg-6 col-sm-12 col-12 d-flex">
                     <div class="card flex-fill" style="border-radius: 8px; overflow: hidden; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
                         <div class="card-header d-flex justify-content-between align-items-center" style="background-color: #e87b1e; padding: 12px 16px; border-bottom: none;">
@@ -1113,7 +1113,7 @@
                     </div>
                 </div>
             @endif
-            @if ($showErpDailyDataChart && $canShowDailyRegister && in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin', 'Staff']))
+            @if ($showErpDailyDataChart && $canShowDailyRegister && in_array(strtolower($role), ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin', 'staff']))
                 <div class="col-lg-6 col-sm-12 col-12 d-flex">
                     <div class="card flex-fill" style="border-radius: 8px; overflow: hidden; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
                         <div class="card-header d-flex justify-content-between align-items-center" style="background-color: #e87b1e; padding: 12px 16px; border-bottom: none;">
@@ -1134,7 +1134,7 @@
             @endif
 
 
-            @if ($showErpLatestJobCard && $canShowJobCard && in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin', 'Staff']))
+            @if ($showErpLatestJobCard && $canShowJobCard && in_array(strtolower($role), ['inventory-manager', 'sales-manager', 'admin', 'sub-admin', 'staff']))
                 <!-- Latest Sales -->
                 <div class="col-md-6">
                     <div class="card mb-0" style="border-radius: 8px; overflow: hidden; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
@@ -1225,7 +1225,7 @@
                 </div>
             @endif
 
-            @if ($showErpLatestDailyData && $canShowDailyRegister && in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin', 'Staff']))
+            @if ($showErpLatestDailyData && $canShowDailyRegister && in_array(strtolower($role), ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin', 'staff']))
                 <div class="col-md-6">
                     <div class="card mb-0" style="border-radius: 8px; overflow: hidden; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
                         <div class="card-header d-flex justify-content-between align-items-center" style="background-color: #e87b1e; padding: 12px 16px; border-bottom: none;">
@@ -1771,7 +1771,7 @@
                 width: '100%'
             });
 
-            @if ($showErpDashboardSection && $showErpJobCardChart && in_array($role, ['inventory-manager', 'sales-manager', 'admin', 'sub-admin', 'Staff']))
+            @if ($showErpDashboardSection && $showErpJobCardChart && in_array(strtolower($role), ['inventory-manager', 'sales-manager', 'admin', 'sub-admin', 'staff']))
                 window.currentSalesYear = currentYear; // Track current year
                 renderChart('#saleschart', 'Job Card', window.salesChartData[currentYear], '#44c4fa');
                 $('#salesYearSelect').on('change', function() {
@@ -1807,7 +1807,7 @@
             //     });
             // @endif
 
-            @if ($showErpDashboardSection && $showErpDailyDataChart && in_array($role, ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin', 'Staff']))
+            @if ($showErpDashboardSection && $showErpDailyDataChart && in_array(strtolower($role), ['inventory-manager', 'purchase-manager', 'admin', 'sub-admin', 'staff']))
                 window.currentPurchaseYear = currentYear; // Track current year
                 renderChart('#purchasechart', 'Daily Data', window.purchaseChartData[currentYear], '#fa6c7c');
                 $('#purchaseYearSelect').on('change', function() {
