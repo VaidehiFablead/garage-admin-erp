@@ -58,7 +58,16 @@ class LabourServiceController extends Controller
         $query = LabourService::where('is_deleted', 0);
 
         // Apply role conditions
-        if ($userRole == 'sub-admin') {
+        if (strtolower($userRole) == 'staff') {
+            $branchId = $user->branch_id ?: $userId;
+            $query->where(function ($q) use ($branchId, $userId) {
+                $q->where('branch_id', $branchId);
+                if ($branchId != $userId) {
+                    $q->orWhere('branch_id', $userId);
+                }
+            });
+
+        } elseif ($userRole == 'sub-admin') {
             $query->where('branch_id', $userId);
 
         } elseif ($userRole == 'admin' && !empty($selectedSubAdminId)) {
@@ -110,13 +119,16 @@ class LabourServiceController extends Controller
         $userId = $user->id;
         $userole = $user->role;
 
+        $branchId = strtolower($userole ?? '') === 'staff'
+            ? ($user->branch_id ?: $userId)
+            : ((!empty($request->sub_admin_id) && $request->sub_admin_id !== 'null') ? $request->sub_admin_id : $userId);
+
         $validator = Validator::make($request->all(), [
             'name' => [
             'required',
             'string',
             'max:255',
-            Rule::unique('labour_services')->where(function ($query) use ($userId, $request) {
-                $branchId = (!empty($request->sub_admin_id) && $request->sub_admin_id !== 'null') ? $request->sub_admin_id : $userId;
+            Rule::unique('labour_services')->where(function ($query) use ($branchId) {
                     return $query->where('branch_id', $branchId);
                 })
             ],
@@ -126,12 +138,10 @@ class LabourServiceController extends Controller
         if ($validator->fails()) {
             return response()->json(['status' => false, 'errors' => $validator->errors()], 422);
         }
-        if (!empty($request->sub_admin_id) && $request->sub_admin_id !== 'null') {
-            $userId = $request->sub_admin_id;
-        }
+
         $labourService = LabourService::create([
             'name' => $request->name,
-            'branch_id' => $userId,
+            'branch_id' => $branchId,
             'price' => $request->price,
         ]);
 
@@ -238,7 +248,9 @@ class LabourServiceController extends Controller
             $userRole = strtolower($user->role ?? '');
             $selectedSubAdminId = $request->input('selectedSubAdminId') ?: $request->input('sub_admin_id') ?: $request->query('selectedSubAdminId');
 
-            if ($userRole === 'sub-admin') {
+            if ($userRole === 'staff') {
+                $branchId = $user->branch_id ?: $userId;
+            } elseif ($userRole === 'sub-admin') {
                 $branchId = $userId;
             } elseif ($userRole === 'admin' && !empty($selectedSubAdminId) && $selectedSubAdminId !== 'null') {
                 $branchId = $selectedSubAdminId;
@@ -429,7 +441,9 @@ class LabourServiceController extends Controller
             $userRole = strtolower($user->role ?? '');
             $selectedSubAdminId = $request->query('selectedSubAdminId') ?: $request->input('selectedSubAdminId');
 
-            if ($userRole === 'sub-admin') {
+            if ($userRole === 'staff') {
+                $branchId = $user->branch_id ?: $userId;
+            } elseif ($userRole === 'sub-admin') {
                 $branchId = $userId;
             } elseif ($userRole === 'admin' && !empty($selectedSubAdminId) && $selectedSubAdminId !== 'null') {
                 $branchId = $selectedSubAdminId;
