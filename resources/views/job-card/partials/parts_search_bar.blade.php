@@ -178,7 +178,7 @@
 
                 if (window.jQuery) {
                     window.jQuery.ajax({
-                        url: "{{ route('job_card.get_parts') }}",
+                        url: "{{ route('get.parts') }}",
                         type: 'GET',
                         dataType: 'json',
                         data: { q: query || '', page: 1 },
