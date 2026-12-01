@@ -59,20 +59,18 @@
 
                     $canInventory = tenant_has_module(['Inventory', 'ERP']) && tenant_has_sub_module('Inventory', 'Inventory') && app('hasPermission')(15, 'view');
 
-                    $showErpSection = tenant_has_module(['ERP', 'All Masters', 'Job Card', 'Daily Register', 'Purchase', 'Vendor', 'Inventory', 'Sales', 'Sales & Bills', 'Sales and Orders']) && (
-                        $canAllMasters || $canJobCard || $canDailyRegister || $canPurchase || $canVendor || $canInventory
-                    );
-
-                    // CRM Submodules
+                    // Appointment & Customer (under ERP)
                     $canAllAppointment = tenant_has_sub_module('All Appointment', 'Appointment') && app('hasPermission')(12, 'view');
                     $canNewAppointment = tenant_has_sub_module('New Appointment', 'Appointment') && app('hasPermission')(12, 'add');
-                    $canAppointment = tenant_has_module(['Appointment', 'CRM']) && ($canAllAppointment || $canNewAppointment);
+                    $canAppointment = tenant_has_module(['Appointment', 'CRM', 'ERP']) && ($canAllAppointment || $canNewAppointment);
 
                     $canAllCustomer = tenant_has_sub_module('All Customers', 'Customer') && app('hasPermission')(4, 'view');
                     $canNewCustomer = tenant_has_sub_module('New Customer', 'Customer') && app('hasPermission')(4, 'add');
-                    $canCustomer = tenant_has_module(['Customer', 'CRM']) && ($canAllCustomer || $canNewCustomer);
+                    $canCustomer = tenant_has_module(['Customer', 'CRM', 'ERP']) && ($canAllCustomer || $canNewCustomer);
 
-                    $showCrmSection = tenant_has_module(['CRM', 'Appointment', 'Customer']) && ($canAppointment || $canCustomer);
+                    $showErpSection = tenant_has_module(['ERP', 'All Masters', 'Job Card', 'Daily Register', 'Purchase', 'Vendor', 'Inventory', 'Sales', 'Sales & Bills', 'Sales and Orders', 'Appointment', 'Customer', 'CRM']) && (
+                        $canAllMasters || $canJobCard || $canDailyRegister || $canPurchase || $canVendor || $canInventory || $canAppointment || $canCustomer
+                    );
 
                     // Accounting Submodules
                     $canManageAccounting = tenant_has_module(['Manage Accounting', 'Accounting']) && (
@@ -181,7 +179,7 @@
                 @endif
 
                 @php
-                    $isOtherSectionActive = request()->routeIs('appointments.*') || request()->routeIs('customer.*') || request()->routeIs('account_ledger.*') || request()->routeIs('income-statement.*') || request()->routeIs('accounting.balance-sheet*') || request()->routeIs('credit-notes*') || request()->routeIs('debit-notes*') || request()->routeIs('gst.*') || request()->routeIs('expense.*') || request()->routeIs('expensetype.*') || request()->routeIs('staff.*') || request()->routeIs('attendence.*') || request()->routeIs('payroll.*') || request()->routeIs('advance_pay.*') || request()->routeIs('leave.*') || request()->routeIs('plans.*') || request()->routeIs('subbranch.*') || request()->routeIs('setting.*') || request()->routeIs('auth.taxrates') || request()->routeIs('department.*') || request()->routeIs('designation.*');
+                    $isOtherSectionActive = request()->routeIs('account_ledger.*') || request()->routeIs('income-statement.*') || request()->routeIs('accounting.balance-sheet*') || request()->routeIs('credit-notes*') || request()->routeIs('debit-notes*') || request()->routeIs('gst.*') || request()->routeIs('expense.*') || request()->routeIs('expensetype.*') || request()->routeIs('staff.*') || request()->routeIs('attendence.*') || request()->routeIs('payroll.*') || request()->routeIs('advance_pay.*') || request()->routeIs('leave.*') || request()->routeIs('plans.*') || request()->routeIs('subbranch.*') || request()->routeIs('setting.*') || request()->routeIs('auth.taxrates') || request()->routeIs('department.*') || request()->routeIs('designation.*');
                     $erpIsOpen = !$isOtherSectionActive;
                 @endphp
                 <!-- ERP -->
@@ -378,39 +376,6 @@
                                 </li>
                             @endif
 
-                            <!-- Staff (moved to ERP when only Staff permission is assigned) -->
-                            @if ($staffInErp)
-                                <li class="submenu">
-                                    <a href="javascript:void(0);">
-                                        <i class="fa fa-users"></i>
-                                        <span>Staff</span>
-                                        <span class="menu-arrow"></span>
-                                    </a>
-                                    <ul>
-                                        @if ($canAllStaff)
-                                            <li><a href="{{ route('staff.list') }}"><i
-                                                        class="fa fa-list"></i><span>All Staff</span></a></li>
-                                        @endif
-                                        @if ($canNewStaff)
-                                            <li><a href="{{ route('staff.add') }}"><i
-                                                        class="fa fa-plus-circle"></i><span>New Staff</span></a></li>
-                                        @endif
-                                    </ul>
-                                </li>
-                            @endif
-                        </ul>
-                    </li>
-                @endif
-
-                <!-- CRM -->
-                @if ($showCrmSection)
-                    <li class="submenu menu-crm">
-                        <a href="javascript:void(0);">
-                            <i class="fa fa-users"></i>
-                            <span>CRM</span>
-                            <span class="menu-arrow"></span>
-                        </a>
-                        <ul>
                             <!-- Appointment -->
                             @if ($canAppointment)
                                 <li class="submenu">
@@ -449,6 +414,27 @@
                                         @if ($canNewCustomer)
                                             <li><a href="{{ route('customer.add') }}"><i
                                                         class="fa fa-plus-circle"></i><span>New Customer</span></a></li>
+                                        @endif
+                                    </ul>
+                                </li>
+                            @endif
+
+                            <!-- Staff (moved to ERP when only Staff permission is assigned) -->
+                            @if ($staffInErp)
+                                <li class="submenu">
+                                    <a href="javascript:void(0);">
+                                        <i class="fa fa-users"></i>
+                                        <span>Staff</span>
+                                        <span class="menu-arrow"></span>
+                                    </a>
+                                    <ul>
+                                        @if ($canAllStaff)
+                                            <li><a href="{{ route('staff.list') }}"><i
+                                                        class="fa fa-list"></i><span>All Staff</span></a></li>
+                                        @endif
+                                        @if ($canNewStaff)
+                                            <li><a href="{{ route('staff.add') }}"><i
+                                                        class="fa fa-plus-circle"></i><span>New Staff</span></a></li>
                                         @endif
                                     </ul>
                                 </li>
