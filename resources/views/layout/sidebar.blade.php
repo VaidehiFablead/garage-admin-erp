@@ -28,11 +28,13 @@
                     $canAllServiceCategory = tenant_has_sub_module('All Service Category', 'All Masters') && app('hasPermission')(21, 'view');
                     $canMakeModel = tenant_has_sub_module('Make Model', 'All Masters') && app('hasPermission')(22, 'view');
                     $canAllUnits = tenant_has_sub_module('All Units', 'All Masters') && app('hasPermission')(22, 'view');
+                    $canTypeMaster = app('hasPermission')(51, 'view');
+                    $canMaterialMaster = app('hasPermission')(52, 'view');
                     $canImportItems = tenant_has_sub_module('Import Items', 'All Masters') && app('hasPermission')(22, 'view');
 
                     $canAllMasters = tenant_has_module(['All Masters', 'ERP']) && (
                         $canAllItems || $canAllCategories || $canAllBrands || $canAllLabourServices ||
-                        $canAllServiceCategory || $canMakeModel || $canAllUnits || $canImportItems
+                        $canAllServiceCategory || $canMakeModel || $canAllUnits || $canTypeMaster || $canMaterialMaster || $canImportItems
                     );
 
                     $canAllJobCards = tenant_has_sub_module('All Job Cards', 'Job Card') && app('hasPermission')(16, 'view');
@@ -230,10 +232,14 @@
                                             <li><a href="{{ route('unit.list') }}" class="{{ request()->routeIs('unit.list') ? 'active' : '' }}"><i
                                                         class="fa fa-balance-scale"></i><span>All Units</span></a></li>
                                         @endif
-                                        <li><a href="{{ route('type.list') }}" class="{{ request()->routeIs('type.list') ? 'active' : '' }}"><i
-                                                    class="fa fa-tags"></i><span>Type Master</span></a></li>
-                                        <li><a href="{{ route('material.list') }}" class="{{ request()->routeIs('material.list') ? 'active' : '' }}"><i
-                                                    class="fa fa-cubes"></i><span>Material Master</span></a></li>
+                                        @if ($canTypeMaster)
+                                            <li><a href="{{ route('type.list') }}" class="{{ request()->routeIs('type.list') ? 'active' : '' }}"><i
+                                                        class="fa fa-tags"></i><span>Type Master</span></a></li>
+                                        @endif
+                                        @if ($canMaterialMaster)
+                                            <li><a href="{{ route('material.list') }}" class="{{ request()->routeIs('material.list') ? 'active' : '' }}"><i
+                                                        class="fa fa-cubes"></i><span>Material Master</span></a></li>
+                                        @endif
                                         @if ($canImportItems)
                                             <li><a href="{{ route('product.import') }}" class="{{ request()->routeIs('product.import') ? 'active' : '' }}"><i
                                                         class="fa fa-file-import"></i><span>Import Items</span></a></li>
