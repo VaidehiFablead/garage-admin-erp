@@ -541,278 +541,247 @@
 
 
             function displayPaymentDetails(data) {
-                const currency = data.settings.currency_symbol || '₹';
-                const currencyPosition = data.settings.currency_position || 'left';
+                const currency = (data.settings && data.settings.currency_symbol) ? data.settings.currency_symbol : '₹';
+                const currencyPosition = (data.settings && data.settings.currency_position) ? data.settings.currency_position : 'left';
 
                 function formatCurrency(amount) {
-                    return currencyPosition === 'left' ? `${currency}${amount}` : `${amount}${currency}`;
+                    const formatted = parseFloat(amount || 0).toFixed(2);
+                    return currencyPosition === 'left' ? `${currency}${formatted}` : `${formatted}${currency}`;
                 }
 
-                const type = data.type; // 'customer' or 'vendor'
-                let html = '';
+                function escapeHtml(text) {
+                    return String(text ?? '')
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#039;');
+                }
 
-                // === PAID PAYMENTS ===
-                html += `<div class="card shadow mb-4">
+                function capitalize(str) {
+                    if (!str) return '-';
+                    return String(str).charAt(0).toUpperCase() + String(str).slice(1);
+                }
+
+                function formatDate(dateStr) {
+                    if (!dateStr || dateStr === '-') return '-';
+                    const raw = String(dateStr).split('T')[0].split(' ')[0];
+                    const parts = raw.split('-');
+                    if (parts.length === 3 && parts[0].length === 4) {
+                        return `${parts[2]}-${parts[1]}-${parts[0]}`;
+                    }
+                    return raw;
+                }
+
+                const type = data.type || $('#type_selector').val(); // 'customer' or 'vendor'
+                const ledgerEntries = [];
+
+                if (type === 'customer') {
+                    const bills = {};
+
+                    (data.paidPayments || []).forEach(p => {
+                        const doc = p.jobcard || p.order;
+                        if (doc) {
+                            const key = p.jobcard ? `jc_${doc.id || doc.job_card_number}` : `ord_${doc.id || doc.order_number}`;
+                            if (!bills[key]) {
+                                bills[key] = {
+                                    isJobCard: !!p.jobcard,
+                                    vchNo: doc.job_card_number || doc.order_number || '-',
+                                    amount: parseFloat(doc.total_subtotal_amount ?? doc.total_amount ?? 0),
+                                    date: doc.date || doc.created_at || '-',
+                                    vehicleNo: doc.vehicle_no || '',
+                                };
+                            }
+                        }
+                    });
+
+                    (data.pendingPayments || []).forEach(p => {
+                        const isJobCard = !!p.job_card_number;
+                        const key = isJobCard ? `jc_${p.id || p.job_card_number}` : `ord_${p.id || p.order_number}`;
+                        if (!bills[key]) {
+                            bills[key] = {
+                                isJobCard: isJobCard,
+                                vchNo: p.job_card_number || p.order_number || '-',
+                                amount: parseFloat(p.total_subtotal_amount ?? p.total_amount ?? 0),
+                                date: p.date || p.created_at || '-',
+                                vehicleNo: p.vehicle_no || '',
+                            };
+                        }
+                    });
+
+                    Object.values(bills).forEach(bill => {
+                        ledgerEntries.push({
+                            date: bill.date,
+                            displayDate: formatDate(bill.date),
+                            particulars: bill.isJobCard
+                                ? ('Job Card' + (bill.vehicleNo ? ` (${bill.vehicleNo})` : ''))
+                                : 'Tax Invoice',
+                            vchType: bill.isJobCard ? 'Job Card' : 'Sale',
+                            vchNo: bill.vchNo,
+                            debit: bill.amount,
+                            credit: 0,
+                        });
+                    });
+
+                    (data.paidPayments || []).forEach(p => {
+                        const paidAmt = parseFloat(p.payment_amount || 0);
+                        if (paidAmt <= 0) return;
+                        const doc = p.jobcard || p.order;
+                        const vchNo = doc ? (doc.job_card_number || doc.order_number || '-') : '-';
+                        const payDate = p.payment_date || (doc ? (doc.date || doc.created_at) : null) || '-';
+                        const method = capitalize(p.payment_method || 'Payment');
+
+                        ledgerEntries.push({
+                            date: payDate,
+                            displayDate: formatDate(payDate),
+                            particulars: `${method} Payment`,
+                            vchType: 'Payment',
+                            vchNo: vchNo,
+                            debit: 0,
+                            credit: paidAmt,
+                        });
+                    });
+                } else if (type === 'vendor') {
+                    const bills = {};
+
+                    (data.paidPayments || []).forEach(p => {
+                        const key = `pur_${p.invoice_id || p.invoice_number || p.id}`;
+                        if (!bills[key]) {
+                            bills[key] = {
+                                vchNo: p.invoice_number || p.invoice_id || '-',
+                                amount: parseFloat(p.total_amount || p.grand_total || 0),
+                                date: p.date || p.purchase_date || p.created_at || '-',
+                            };
+                        }
+                    });
+
+                    (data.pendingPayments || []).forEach(p => {
+                        const key = `pur_${p.invoice_id || p.invoice_number || p.id}`;
+                        if (!bills[key]) {
+                            bills[key] = {
+                                vchNo: p.invoice_number || p.id || '-',
+                                amount: parseFloat(p.total_amount || p.grand_total || 0),
+                                date: p.date || p.purchase_date || p.created_at || '-',
+                            };
+                        }
+                    });
+
+                    Object.values(bills).forEach(bill => {
+                        ledgerEntries.push({
+                            date: bill.date,
+                            displayDate: formatDate(bill.date),
+                            particulars: 'Purchase Invoice',
+                            vchType: 'Purchase',
+                            vchNo: bill.vchNo,
+                            debit: 0,
+                            credit: bill.amount,
+                        });
+                    });
+
+                    (data.paidPayments || []).forEach(p => {
+                        const paidAmt = parseFloat(p.paid_amount || 0);
+                        if (paidAmt <= 0) return;
+                        const payDate = p.date || p.payment_date || p.created_at || '-';
+                        const method = capitalize(p.payment_mode || p.payment_method || 'Payment');
+
+                        ledgerEntries.push({
+                            date: payDate,
+                            displayDate: formatDate(payDate),
+                            particulars: `${method} Payment`,
+                            vchType: 'Payment',
+                            vchNo: p.invoice_number || p.invoice_id || '-',
+                            debit: paidAmt,
+                            credit: 0,
+                        });
+                    });
+                }
+
+                ledgerEntries.sort((a, b) => {
+                    const d1 = new Date(a.date);
+                    const d2 = new Date(b.date);
+                    if (isNaN(d1) && isNaN(d2)) return 0;
+                    if (isNaN(d1)) return 1;
+                    if (isNaN(d2)) return -1;
+                    return d1 - d2;
+                });
+
+                let totalDebit = 0;
+                let totalCredit = 0;
+
+                let html = `
+                    <div class="card shadow mb-4">
                         <div class="card-header text-dark">
-                            <h5 class="mb-0 fw-bold">Paid Payments</h5>
+                            <h5 class="mb-0 fw-bold">Account Ledger</h5>
                         </div>
                         <div class="card-body p-0">
                             <div class="table-responsive">
-                                <table class="table table-bordered table-striped mb-0">
+                                <table class="table table-bordered table-striped mb-0" id="unified-ledger-table">
                                     <thead class="thead-light">
-                                        <tr>`;
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Particulars</th>
+                                            <th>Vch Type</th>
+                                            <th>Vch No.</th>
+                                            <th>Debit</th>
+                                            <th>Credit</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
 
-                // determine whether to show vehicle column
-                const vehicleShown = !selectedSubAdminId1;
+                if (ledgerEntries.length > 0) {
+                    ledgerEntries.forEach(entry => {
+                        totalDebit += entry.debit;
+                        totalCredit += entry.credit;
 
-                if (type === 'customer') {
-                    html += `<th>Job Card</th>
-                         <th class="details-column">Details</th>
-                         <th>Total Amount</th>
-                         <th>Discount Amount</th>
-                         <th>Paid Amount</th>
-                         <th>Payment Date</th>
-                         <th>Payment Method</th>
-                         <th>Type</th>
-                         ${vehicleShown ? '<th>Vehicle No.</th>' : ''}`;
-                } else if (type === 'vendor') {
-                    html += `<th>Purchase No</th>
-                         <th class="details-column">Details</th>
-                         <th>Total Amount</th>
-                         <th>Paid Amount</th>
-                         <th>Payment Date</th>
-                         <th>Payment Method</th>
-                         <th>Vendor</th>`;
-                }
-
-                html += `       </tr>
-                            </thead>
-                            <tbody>`;
-
-                let totalPaid = 0;
-
-                // compute paid table column count for correct colspan when no records
-                const paidCols = type === 'customer' ? (8 + (vehicleShown ? 1 : 0)) : 7;
-
-                if (data.paidPayments.length > 0) {
-                    
-                    data.paidPayments.forEach((payment, index) => {
-                        const id = `paid-${index}-${payment.id || Math.random().toString(36).substr(2, 9)}`;
-                        html += '<tr>';
-
-                        if (type === 'customer') {
-                            const jobcard = payment.jobcard;
-                            const jobCardNo = payment.jobcard ? payment.jobcard.job_card_number : (payment.order ? payment.order.order_number : '-');
-                            const totalAmount = payment.jobcard ? payment.jobcard.total_subtotal_amount : (payment.order ? payment.order.total_amount : 0);
-                            const discountAmount = payment.jobcard ? payment.discount_amount : (payment.discount_amount ? payment.discount_amount : 0);
-                            const paidAmount = payment.payment_amount;
-                            const paymentDate = payment.payment_date || '-';
-                            const paymentMethod = payment.payment_method || '-';
-                            const jobCardType = jobcard ? jobcard.type.charAt(0).toUpperCase() + jobcard.type.slice(1) : (payment.order ? payment.order.type : '-');
-                            const vehicleNo = payment.jobcard && payment.jobcard.vehicle_no != null ? payment.jobcard.vehicle_no : '-';
-
-                            html += `
-                            <td>
-                                ${jobCardNo}
-                                <div class="collapse mt-2 d-lg-none" id="${id}">
-                                    <div class="card card-body p-2 bg-light border">
-                                        <p class="mb-1"><strong>Total Amount:</strong> ${formatCurrency(totalAmount)}</p>
-                                        <p class="mb-1"><strong>Discount:</strong> ${formatCurrency(discountAmount)}</p>
-                                        <p class="mb-1"><strong>Paid Amount:</strong> ${formatCurrency(paidAmount)}</p>
-                                        <p class="mb-1"><strong>Date:</strong> ${paymentDate}</p>
-                                        <p class="mb-1"><strong>Method:</strong> ${paymentMethod}</p>
-                                        <p class="mb-1"><strong>Type:</strong> ${jobCardType}</p>
-                                        ${!selectedSubAdminId1 ? `<p class="mb-1"><strong>Vehicle:</strong> ${vehicleNo}</p>` : ''}
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="details-cell">
-                                <a href="#${id}" class="toggle-details" data-bs-toggle="collapse">
-                                    <i class="fas fa-plus"></i>
-                                </a>
-                            </td>
-                            <td>${formatCurrency(totalAmount)}</td>
-                            <td>${formatCurrency(discountAmount)}</td>
-                            <td>${formatCurrency(paidAmount)}</td>
-                            <td>${paymentDate}</td>
-                            <td>${paymentMethod}</td>
-                            <td>${jobCardType}</td>
-                            ${!selectedSubAdminId1 ? `<td>${vehicleNo}</td>` : ''}`;
-                        } else if (type === 'vendor') {
-                            // const billNo = payment.bill_no || '-';
-                            // const payableAmount = payment.total_amount;
-                            // const totalPaidAmount = payment.paid_amount || 0;
-                            // const paymentDate = payment.created_at || '-';
-                            // const paymentMethod = payment.payment_mode || 'Pending';
-                            // const vendorName = payment.vendor ? payment.vendor.name : '-';
-                            const billNo = payment.invoice_number || payment.invoice_id || '-';  // ✅ FIX
-                            const payableAmount = payment.total_amount || 0;  // ✅ FIX
-                            const totalPaidAmount = payment.paid_amount || 0; // ✅ FIX
-                            const paymentDate = payment.date ? new Date(payment.date).toLocaleDateString('en-IN') : '-';  // ✅ FIX
-                            const paymentMethod = 'Paid'; // static or your logic
-                            const vendorName = payment.vendor_name || '-'; // vendor not coming in mapped response
-
-                            html += `
-                            <td>
-                                ${billNo}
-                                <div class="collapse mt-2 d-lg-none" id="${id}">
-                                    <div class="card card-body p-2 bg-light border">
-                                        <p class="mb-1"><strong>Total Amount:</strong> ${formatCurrency(payableAmount)}</p>
-                                        <p class="mb-1"><strong>Paid Amount:</strong> ${formatCurrency(totalPaidAmount)}</p>
-                                        <p class="mb-1"><strong>Date:</strong> ${paymentDate}</p>
-                                        <p class="mb-1"><strong>Method:</strong> ${paymentMethod}</p>
-                                       <p class="mb-1">
-    <strong>Vendor:</strong>
-    <span class="vendor-name">${vendorName}</span>
-</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="details-cell">
-                                <a href="#${id}" class="toggle-details" data-bs-toggle="collapse">
-                                    <i class="fas fa-plus"></i>
-                                </a>
-                            </td>
-                            <td>${formatCurrency(payableAmount)}</td>
-                            <td>${formatCurrency(totalPaidAmount)}</td>
-                            <td>${paymentDate}</td>
-                            <td>${paymentMethod}</td>
-                            <td>${vendorName}</td>`;
-                        }
-
-                        html += '</tr>';
-                        if (type === 'customer') {
-                            totalPaid += parseFloat(payment.payment_amount);
-                        }else{
-                            totalPaid += parseFloat(payment.paid_amount || 0);
-                        }
+                        html += `
+                            <tr>
+                                <td>${escapeHtml(entry.displayDate)}</td>
+                                <td>${escapeHtml(entry.particulars)}</td>
+                                <td>${escapeHtml(entry.vchType)}</td>
+                                <td>${escapeHtml(entry.vchNo)}</td>
+                                <td>${entry.debit > 0 ? formatCurrency(entry.debit) : '-'}</td>
+                                <td>${entry.credit > 0 ? formatCurrency(entry.credit) : '-'}</td>
+                            </tr>`;
                     });
+
+                    const diff = Math.abs(totalDebit - totalCredit);
+                    let closingDebit = 0;
+                    let closingCredit = 0;
+                    if (totalDebit < totalCredit) {
+                        closingDebit = diff;
+                    } else if (totalCredit < totalDebit) {
+                        closingCredit = diff;
+                    }
+
+                    const grandTotalDebit = totalDebit + closingDebit;
+                    const grandTotalCredit = totalCredit + closingCredit;
+
+                    html += `
+                        <tr style="border-top: 2px solid #333; border-bottom: 1px solid #333;">
+                            <td colspan="4" class="fw-bold text-dark">Total Transactions</td>
+                            <td class="fw-bold text-dark">${formatCurrency(totalDebit)}</td>
+                            <td class="fw-bold text-dark">${formatCurrency(totalCredit)}</td>
+                        </tr>
+                        <tr style="background-color: #f1f2f4; border-bottom: 2px solid #333;">
+                            <td colspan="4" class="fw-bold text-dark">Closing Balance</td>
+                            <td class="text-dark">${closingDebit > 0 ? formatCurrency(closingDebit) : '-'}</td>
+                            <td class="text-dark">${closingCredit > 0 ? formatCurrency(closingCredit) : '-'}</td>
+                        </tr>
+                        <tr style="border-bottom: 2px solid #333;">
+                            <td colspan="4"></td>
+                            <td class="fw-bold text-dark">${formatCurrency(grandTotalDebit)}</td>
+                            <td class="fw-bold text-dark">${formatCurrency(grandTotalCredit)}</td>
+                        </tr>`;
                 } else {
-                    html += `<tr><td colspan="${paidCols}" class="text-center text-muted">No record available</td></tr>`;
+                    html += `<tr><td colspan="6" class="text-center text-muted">No record available</td></tr>`;
                 }
 
-                html += `</tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="d-flex justify-content-end pe-3 mt-2 mb-2">
-                <div style="border: 1px solid #1b2850; border-radius: 5px; padding: 4px 10px; display: inline-block;">
-                    <span style="font-weight: bold; font-size: 15px; color: #1b2850;">Total Paid:</span>
-                    <span style="font-weight: bold; font-size: 15px; color: orange;">${formatCurrency(totalPaid.toFixed(2))}</span>
-                </div>
-            </div>`;
-
-                // === PENDING PAYMENTS ===
-                html += `<div class="card shadow mb-4">
-                        <div class="card-header text-dark">
-                            <h5 class="mb-0 fw-bold">Pending Payments</h5>
+                html += `
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
-                        <div class="card-body p-0">
-                            <div class="table-responsive">
-                                <table class="table table-bordered table-striped mb-0">
-                                    <thead class="thead-light">
-                                        <tr>`;
-
-                if (type === 'customer') {
-                    html += `<th>Job Card</th>
-                         <th class="details-column">Details</th>
-                         <th>Total Amount</th>
-                         <th>Remaining Amount</th>
-                         <th>Type</th>
-                         ${vehicleShown ? '<th>Vehicle No.</th>' : ''}`;
-                } else if (type === 'vendor') {
-                    html += `<th>Purchase No</th>
-                         <th class="details-column">Details</th>
-                         <th>Total Amount</th>
-                         <th>Remaining Amount</th>
-                         <th>Vendor</th>`;
-                }
-
-                html += `       </tr>
-                            </thead>
-                            <tbody>`;
-
-                // compute pending table column count for correct colspan when no records
-                const pendingCols = type === 'customer' ? (5 + (vehicleShown ? 1 : 0)) : 5;
-
-                let totalPending = 0;
-
-                if (data.pendingPayments.length > 0) {
-                    data.pendingPayments.forEach((payment, index) => {
-                        const id = `pending-${index}-${payment.id || Math.random().toString(36).substr(2, 9)}`;
-                        html += '<tr>';
-                        if (type === 'customer') {
-                            const jobCardNo = payment.job_card_number;
-                            const totalAmount = payment.total_subtotal_amount;
-                            const remainingAmount = payment.remaining_amount;
-                            const jobCardType = payment.type.charAt(0).toUpperCase() + payment.type.slice(1);
-                            const vehicleNo = payment.vehicle_no || '-';
-
-                            html += `
-                            <td>
-                                ${jobCardNo}
-                                <div class="collapse mt-2 d-lg-none" id="${id}">
-                                    <div class="card card-body p-2 bg-light border">
-                                        <p class="mb-1"><strong>Total Amount:</strong> ${formatCurrency(totalAmount)}</p>
-                                        <p class="mb-1"><strong>Remaining:</strong> ${formatCurrency(remainingAmount)}</p>
-                                        <p class="mb-1"><strong>Type:</strong> ${jobCardType}</p>
-                                        ${vehicleShown ? `<p class="mb-1"><strong>Vehicle:</strong> ${vehicleNo}</p>` : ''}
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="details-cell">
-                                <a href="#${id}" class="toggle-details" data-bs-toggle="collapse">
-                                    <i class="fas fa-plus"></i>
-                                </a>
-                            </td>
-                            <td>${formatCurrency(totalAmount)}</td>
-                            <td>${formatCurrency(remainingAmount)}</td>
-                            <td>${jobCardType}</td>
-                            ${vehicleShown ? `<td>${vehicleNo}</td>` : ''}`;
-
-                        } else if (type === 'vendor') {
-                            const billNo = payment.invoice_number || payment.id || '-'; // ✅ FIX
-                            const payableAmount = payment.total_amount || 0; // ✅ FIX
-                            const remainingAmount = payment.remaining_amount;
-                            const vendorName = payment.vendor ? payment.vendor.name : '-';
-
-                            html += `
-                            <td>
-                                ${billNo}
-                                <div class="collapse mt-2 d-lg-none" id="${id}">
-                                    <div class="card card-body p-2 bg-light border">
-                                        <p class="mb-1"><strong>Total Amount:</strong> ${formatCurrency(payableAmount)}</p>
-                                        <p class="mb-1"><strong>Remaining:</strong> ${formatCurrency(remainingAmount)}</p>
-                                        <p class="mb-1"><strong>Vendor:</strong> ${vendorName}</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="details-cell">
-                                <a href="#${id}" class="toggle-details" data-bs-toggle="collapse">
-                                    <i class="fas fa-plus"></i>
-                                </a>
-                            </td>
-                            <td>${formatCurrency(payableAmount)}</td>
-                            <td>${formatCurrency(remainingAmount)}</td>
-                            <td>${vendorName}</td>`;
-                        }
-                        html += '</tr>';
-                        totalPending += parseFloat(payment.remaining_amount);
-                    });
-                } else {
-                    html += `<tr><td colspan="${pendingCols}" class="text-center text-muted">No record available</td></tr>`;
-                }
-
-                html += `</tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="d-flex justify-content-end pe-3 mt-2 mb-2">
-                <div style="border: 1px solid #1b2850; border-radius: 5px; padding: 4px 10px; display: inline-block;">
-                    <span style="font-weight: bold; font-size: 15px; color: #1b2850;">Total Pending:</span>
-                    <span style="font-weight: bold; font-size: 15px; color: orange;">${formatCurrency(totalPending.toFixed(2))}</span>
-                </div>
-            </div>`;
+                    </div>`;
 
                 $('#paymentDetails').html(html);
             }
