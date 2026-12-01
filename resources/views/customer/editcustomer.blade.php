@@ -255,8 +255,9 @@
 
                         // Show profile image if exists
                         if (customer.profile_image) {
+                            let cleanPath = String(customer.profile_image).replace(/^\/+/, '');
                             $("#avatar-preview").attr("src",
-                                `{{ env('ImagePath') . '/storage/' }}${customer.profile_image}`);
+                                `{{ rtrim(asset('storage'), '/') }}/${cleanPath}`);
                             $("#avatar-preview-container").show(); // Make sure preview is visible
                         }
                     } else {

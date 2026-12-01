@@ -9,9 +9,6 @@
                 <h4>Appointment View</h4>
             </div>
 
-                        <div class="page-btn">
-                <a href="javascript:history.back()" class="btn btn-added">Back</a>
-            </div>
             <div class="page-btn">
                 <a href="{{ route('appointments.index') }}" class="btn btn-added">
                     Back
