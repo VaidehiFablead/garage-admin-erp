@@ -440,15 +440,16 @@
                                 </button>
                             `;
 
+                            let defaultAvatar = '{{ rtrim(env('ImagePath'), '/') }}/admin/assets/img/customer/customer5.jpg';
                             let profileImage = customer.profile_image
-                                ? '{{ env('ImagePath').'/storage/' }}' + customer.profile_image
-                                : '{{ env('ImagePath').'admin/assets/img/customer/customer5.jpg' }}';
+                                ? '{{ rtrim(asset('storage'), '/') }}/' + String(customer.profile_image).replace(/^\/+/, '')
+                                : defaultAvatar;
 
                             tableBody += `
                                 <tr>
                                     <td class="productimgname">
                                         <a href="/customer-view/${customer.id}" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
-                                            <img src="${profileImage}" alt="Customer" style="width: 50px; height: auto;">
+                                            <img src="${profileImage}" alt="Customer" style="width: 50px; height: 50px; object-fit: cover; border-radius: 6px;" onerror="this.onerror=null;this.src='${defaultAvatar}';">
                                             <span class="customer-name">${capitalizeWords(customer.name)}</span>
                                         </a>
                                     </td>

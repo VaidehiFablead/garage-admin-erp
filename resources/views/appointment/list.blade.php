@@ -308,26 +308,26 @@
                     <div></div>
                 </div>
                 <div class="table-top mb-3">
-                    <div class="row g-2 flex-lg-nowrap align-items-end">
+                    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 w-100">
                         <!-- Search -->
-                        <div class="col-12 col-sm-3 col-md-10">
-                            <div class="search-set w-100">
-                                <div class="search-path"></div>
-                                <div class="search-input d-flex align-items-center">
-                                    <a class="btn btn-searchset">
-                                        <img src="{{ env('ImagePath') . 'admin/assets/img/icons/search-white.svg' }}"
-                                            alt="img">
-                                    </a>
-                                    <input type="text" id="search-input" class="form-control"
-                                        placeholder="Search...">
-                                </div>
+                        <div class="search-set" style="min-width: 240px; max-width: 320px;">
+                            <div class="search-path"></div>
+                            <div class="search-input d-flex align-items-center">
+                                <a class="btn btn-searchset">
+                                    <img src="{{ env('ImagePath') . 'admin/assets/img/icons/search-white.svg' }}"
+                                        alt="img">
+                                </a>
+                                <input type="text" id="search-input" class="form-control"
+                                    placeholder="Search...">
                             </div>
                         </div>
-                        <!-- Month -->
-                        <div class="col-6 col-sm-3 col-md-4">
-                            <div class="form-group mb-0">
-                                <label for="filter-month" class="form-label">Month</label>
-                                <select id="filter-month" class="form-control form-control-sm">
+
+                        <!-- Right-aligned Filters & Export -->
+                        <div class="d-flex flex-wrap align-items-end gap-2 ms-auto">
+                            <!-- Month -->
+                            <div class="form-group mb-0" style="min-width: 150px;">
+                                <label for="filter-month" class="form-label mb-1">Month</label>
+                                <select id="filter-month" class="form-control form-control-sm" style="height: 38px;">
                                     <option value="">All Months</option>
                                     @for ($m = 1; $m <= 12; $m++)
                                         <option value="{{ $m }}">
@@ -336,25 +336,24 @@
                                     @endfor
                                 </select>
                             </div>
-                        </div>
 
-                        <!-- Year -->
-                        <div class="col-6 col-sm-3 col-md-4">
-                            <div class="form-group mb-0">
-                                <label for="filter-year" class="form-label">Year</label>
-                                <select id="filter-year" class="form-control form-control-sm">
+                            <!-- Year -->
+                            <div class="form-group mb-0" style="min-width: 130px;">
+                                <label for="filter-year" class="form-label mb-1">Year</label>
+                                <select id="filter-year" class="form-control form-control-sm" style="height: 38px;">
                                     <option value="">All Years</option>
                                     @foreach ($years as $year)
                                         <option value="{{ $year }}">{{ $year }}</option>
                                     @endforeach
                                 </select>
                             </div>
-                        </div>
-                        <!-- Export Button -->
-                        <div class="col-12 col-sm-3 col-md-4">
-                            <button id="export-excel" class="btn btn-success btn-sm">
-                                <i class="bi bi-file-earmark-excel"></i> Export Excel
-                            </button>
+
+                            <!-- Export Button -->
+                            <div>
+                                <button id="export-excel" class="btn btn-success btn-sm d-flex align-items-center gap-1" style="height: 38px; white-space: nowrap;">
+                                    <i class="bi bi-file-earmark-excel"></i> Export Excel
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>

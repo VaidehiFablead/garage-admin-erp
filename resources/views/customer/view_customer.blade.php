@@ -9,9 +9,6 @@
                   <h4>Customer View</h4>
               </div>
 
-                        <div class="page-btn">
-                <a href="javascript:history.back()" class="btn btn-added">Back</a>
-            </div>
               <div class="page-btn">
                   <a href="{{ route('customer.list') }}" class="btn btn-added">
                       Back
@@ -174,14 +171,19 @@
                       $('.profile-country').text(capitalizeWords(res.country));
                       $('.profile-city').text(capitalizeWords(res.city));
 
-                      let imageBasePath = '{{ env('ImagePath') }}';
+                      let storageBaseUrl = '{{ rtrim(asset('storage'), '/') }}';
+                      let defaultAvatarUrl = '{{ rtrim(env('ImagePath'), '/') }}/admin/assets/img/customer/customer5.jpg';
 
                       if (res.profile_image) {
-                          $('img[alt="Profile"]').attr('src',
-                              `${imageBasePath}/storage/${res.profile_image}`);
+                          let cleanPath = String(res.profile_image).replace(/^\/+/, '');
+                          $('img[alt="Profile"]')
+                              .attr('src', `${storageBaseUrl}/${cleanPath}`)
+                              .off('error')
+                              .on('error', function() {
+                                  $(this).attr('src', defaultAvatarUrl);
+                              });
                       } else {
-                          $('img[alt="Profile"]').attr('src',
-                              `${imageBasePath}/admin/assets/img/customer/customer5.jpg`);
+                          $('img[alt="Profile"]').attr('src', defaultAvatarUrl);
                       }
                   },
                   error: function(err) {
