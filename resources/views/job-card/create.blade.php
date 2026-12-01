@@ -233,12 +233,12 @@
         }
 
         .rate-input {
-            max-width: 80px;
-            /* adjust width as needed */
-            padding: 2px 5px;
-            /* optional: smaller padding */
+            min-width: 115px;
+            width: 120px;
+            max-width: 140px;
+            margin: 0 auto;
+            padding: 4px 8px;
             font-size: 0.9rem;
-            /* optional: smaller font */
             text-align: center;
         }
             #generateBillBtn {
@@ -2877,9 +2877,9 @@ $('.btn-cancel').on('click', function() {
                 let address = selectedOption.data('address') || '';
 
                 if (selectedOption.length && selectedOption.data('gst') !== undefined) {
-                    // Existing customer from DB → populate fields
+                    // Existing customer from DB → populate fields (keep mobile editable)
                     $('#gst_no').val(gstNo).prop('readonly', gstNo !== '');
-                    $('#mobile').val(phone).prop('readonly', phone !== '');
+                    $('#mobile').val(phone).prop('readonly', false);
                     $('textarea[name="address"]').val(address).prop('readonly', address !== '');
                 } else {
                     // New customer → clear and allow typing

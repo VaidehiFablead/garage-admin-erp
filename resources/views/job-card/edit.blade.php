@@ -127,7 +127,10 @@
 
             .parts-price-input,
             .rate-input {
-                width: 95px;
+                min-width: 115px;
+                width: 120px;
+                margin: 0 auto;
+                text-align: right;
             }
 
             .qty {
@@ -2907,9 +2910,9 @@ $(document).ready(function () {
                 let address = selectedOption.data('address') || '';
 
                 if (selectedOption.length && selectedOption.data('gst') !== undefined) {
-                    // Existing customer from DB → populate fields
+                    // Existing customer from DB → populate fields (keep mobile editable)
                     $('#gst_no').val(gstNo).prop('readonly', gstNo !== '');
-                    $('#mobile').val(phone).prop('readonly', phone !== '');
+                    $('#mobile').val(phone).prop('readonly', false);
                     $('textarea[name="address"]').val(address).prop('readonly', address !== '');
                 } else {
                     // New customer → clear and allow typing
