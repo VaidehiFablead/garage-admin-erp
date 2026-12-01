@@ -425,6 +425,235 @@
             padding: 0;
             top: 7px !important;
         }
+
+        /* ===== Mobile & iPad Mini (<= 768px) card design ===== */
+        .category-mobile-card {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                padding: 10px 8px 72px !important;
+                background: #f5f7fb;
+            }
+
+            .page-header {
+                background: #fff;
+                border: 1px solid #edf0f6;
+                border-radius: 8px;
+                box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+                margin-bottom: 8px;
+                padding: 10px;
+            }
+
+            .page-header .page-title h4 {
+                color: #092c4c;
+                font-size: 14px;
+                font-weight: 800;
+                margin: 0;
+            }
+
+            .page-header .page-btn .btn-added {
+                border-radius: 8px !important;
+                font-size: 11px !important;
+                font-weight: 700 !important;
+                min-height: 34px;
+                padding: 6px 10px !important;
+            }
+
+            .card {
+                background: transparent;
+                border: 0;
+                box-shadow: none;
+                margin-bottom: 0;
+            }
+
+            .card .card-body {
+                padding: 0 !important;
+            }
+
+            .category-toolbar {
+                background: #fff;
+                border: 1px solid #edf0f6;
+                border-radius: 8px;
+                box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+                padding: 8px;
+                margin-bottom: 8px !important;
+            }
+
+            .category-toolbar .search-set {
+                margin-right: 0 !important;
+            }
+
+            .category-toolbar .search-input {
+                width: 100%;
+                margin: 0 !important;
+            }
+
+            .category-toolbar .search-input input {
+                border: 1px solid #e5eaf2;
+                border-radius: 6px;
+                color: #092c4c;
+                font-size: 11px !important;
+                font-weight: 700;
+                height: 40px;
+                padding-left: 38px !important;
+            }
+
+            .category-toolbar .btn-searchset {
+                left: 12px;
+                top: 10px !important;
+            }
+
+            .category-toolbar .btn-searchset img {
+                display: none;
+            }
+
+            .category-toolbar .btn-searchset::before {
+                color: #7b8798;
+                content: "\f002";
+                font-family: "Font Awesome 5 Free";
+                font-size: 12px;
+                font-weight: 900;
+            }
+
+            .table-container {
+                overflow: visible !important;
+            }
+
+            table.datanew thead {
+                display: none !important;
+            }
+
+            table.datanew,
+            table.datanew tbody,
+            table.datanew tbody tr,
+            table.datanew tbody td {
+                display: block !important;
+                width: 100% !important;
+            }
+
+            table.datanew {
+                border-collapse: separate !important;
+                border-spacing: 0 8px !important;
+                min-width: 0 !important;
+            }
+
+            table.datanew tbody tr {
+                background: #fff !important;
+                border: 1px solid #edf0f6 !important;
+                border-radius: 8px !important;
+                box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
+                margin-bottom: 8px !important;
+                overflow: hidden !important;
+            }
+
+            table.datanew tbody tr.category-details-row {
+                display: none !important;
+            }
+
+            table.datanew tbody td {
+                border: 0 !important;
+                padding: 0 !important;
+            }
+
+            table.datanew tbody td:nth-child(n+2),
+            table.datanew thead th.details-column,
+            table.datanew tbody td:nth-child(2) {
+                display: none !important;
+            }
+
+            table.datanew tbody td:first-child {
+                display: block !important;
+                width: 100% !important;
+                max-width: none !important;
+                min-width: 0 !important;
+                padding: 0 !important;
+            }
+
+            .category-desktop-cell {
+                display: none !important;
+            }
+
+            .category-mobile-card {
+                display: grid !important;
+                grid-template-columns: 40px minmax(0, 1fr) auto;
+                column-gap: 10px;
+                align-items: center;
+                box-sizing: border-box;
+                padding: 10px;
+                width: 100%;
+            }
+
+            .category-mobile-img {
+                width: 40px;
+                height: 40px;
+                background: #f8fafc;
+                border: 1px solid #edf0f6;
+                border-radius: 6px;
+                overflow: hidden;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .category-mobile-img img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+            .category-mobile-main {
+                min-width: 0;
+            }
+
+            .category-mobile-title {
+                color: #001b44;
+                font-size: 12px;
+                font-weight: 800;
+                line-height: 1.25;
+                text-transform: uppercase;
+                overflow-wrap: anywhere;
+            }
+
+            .category-mobile-code {
+                color: #8a94a6;
+                font-size: 10px;
+                font-weight: 600;
+                margin-top: 3px;
+            }
+
+            .category-mobile-actions {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .category-mobile-actions a {
+                margin: 0 !important;
+                min-width: 30px;
+                min-height: 30px;
+                padding: 0 !important;
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
+                border-radius: 6px;
+                background: #f5f7fb;
+            }
+
+            .category-mobile-actions img {
+                width: 16px;
+                height: 16px;
+            }
+
+            .pagination-controls {
+                background: #fff;
+                border: 1px solid #edf0f6;
+                border-radius: 8px;
+                margin-top: 8px !important;
+                padding: 8px;
+            }
+        }
     </style>
 
     @if (session('error'))
@@ -460,7 +689,7 @@
 
         <div class="card">
             <div class="card-body">
-                <div class="mb-2">
+                <div class="mb-2 category-toolbar">
                     <div class="search-set d-flex justify-content-md-start justify-content-start w-100">
                         <div class="search-path"></div>
                         <div class="search-input">
@@ -783,8 +1012,23 @@
                                     createdAt: createdAt
                                 };
 
+                                let mobileCategoryCard = `
+                                    <div class="category-mobile-card">
+                                        <div class="category-mobile-img">
+                                            <img src="${imageUrl}" alt="category">
+                                        </div>
+                                        <div class="category-mobile-main">
+                                            <div class="category-mobile-title">${categoryName}</div>
+                                            <div class="category-mobile-code">Created: ${createdAt}</div>
+                                        </div>
+                                        <div class="category-mobile-actions">
+                                            ${getActionButtons(category.id)}
+                                        </div>
+                                    </div>
+                                `;
+
                                 tableBody.push([
-                                    `<div>
+                                    `<div class="category-desktop-cell">
                                 <div style="display: flex; align-items: center;">
                                     <a href="javascript:void(0);" class="d-flex align-items-center">
                                         <img src="${imageUrl}"
@@ -793,7 +1037,8 @@
                                         <span class="category-name truncated">${categoryName}</span>
                                     </a>
                                 </div>
-                            </div>`,
+                            </div>
+                            ${mobileCategoryCard}`,
                                     detailsToggle,
                                     createdAt,
                                     getActionButtons(category.id)

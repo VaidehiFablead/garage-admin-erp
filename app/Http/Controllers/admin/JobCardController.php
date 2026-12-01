@@ -40,9 +40,10 @@ class JobCardController extends Controller
 
         // Determine user_id to filter by
         if (strtolower($user->role) == 'staff') {
-            $user_id = $user->branch_id;
+            $user_id = $userId;
+        } else {
+            $user_id = !empty($selectedSubAdminId) ? $selectedSubAdminId : $userId;
         }
-        $user_id = $selectedSubAdminId ?? $userId;
 
         // Current year
         $currentYear = now()->year;
@@ -82,7 +83,10 @@ class JobCardController extends Controller
 
         // Filter by user or subbranch
         if (strtolower($user->role) == 'staff') {
-            $jobCardsQuery->where('user_id', $user_id);
+            $jobCardsQuery->where(function ($q) use ($userId) {
+                $q->where('user_id', $userId)
+                  ->orWhere('technician', $userId);
+            });
         } else {
             $jobCardsQuery->where('subbranch_id', $user_id);
         }
@@ -849,7 +853,10 @@ class JobCardController extends Controller
         $BranchId = $user->branch_id;
         $validated['type'] =  'jobCard';
         $validated['is_invoice'] = ($action === 'generate_bill') ? 1 : 0;
-        if (session()->has('selectedSubAdminId')) {
+        if (strtolower($user->role ?? '') === 'staff') {
+            $validated['user_id'] = Auth::id();
+            $validated['subbranch_id'] = $BranchId ?: Auth::id();
+        } elseif (!empty(session('selectedSubAdminId'))) {
             $validated['user_id'] = session('selectedSubAdminId');
             $validated['subbranch_id'] = session('selectedSubAdminId');
         } else {
