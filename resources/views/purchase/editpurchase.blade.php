@@ -482,7 +482,7 @@
                     <div class="col-lg-3 col-sm-6 col-6">
                         <div class="form-group">
                             <label>Purchase Status</label>
-                            <select name="status" class="form-control" disabled>
+                            <select name="status" class="form-control">
                                 <option value="">Choose Status</option>
                                 <option value="completed">Completed</option>
                                 <option value="partially">Partially</option>
@@ -494,7 +494,7 @@
                     <div class="col-lg-3 col-sm-6 col-6">
                         <div class="form-group">
                             <label>Payment Status</label>
-                            <select name="payment_status" class="form-control payment_status" disabled>
+                            <select name="payment_status" class="form-control payment_status">
                                 <option value="">Choose Status</option>
                                 <option value="completed">Completed</option>
                                 <option value="partially">Partially</option>
