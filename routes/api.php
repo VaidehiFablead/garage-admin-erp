@@ -214,6 +214,7 @@ Route::middleware(['auth.api'])->group(function () {
     Route::post('/order-format-settings/update', [GeneralSettingController::class, 'updateOrderFormatSettings'])->name('order-format-settings.update');
     Route::post('/event-calendar-settings/update', [GeneralSettingController::class, 'updateEventCalendarSettings'])->name('event-calendar-settings.update');
     Route::post('/layout-settings/update', [GeneralSettingController::class, 'updateLayoutSettings'])->name('layout-settings.update');
+    Route::post('/jobcard-invoice-settings/update', [GeneralSettingController::class, 'updateJobCardInvoiceSettings'])->name('jobcard-invoice-settings.update');
 
     Route::post('change-password', [ChangePasswordController::class, 'changePassword'])->name('change-password');
     Route::post('change-password-web', [ChangePasswordController::class, 'changePasswordWeb'])->name('change-password-web');

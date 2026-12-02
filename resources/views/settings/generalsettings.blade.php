@@ -108,6 +108,14 @@
             content: "Order No Format";
         }
 
+        #jobcard-invoice-tab::before {
+            content: "\f15c";
+        }
+
+        #jobcard-invoice-tab::after {
+            content: "Job Card Invoice";
+        }
+
         #bank-tab::before {
             content: "\f19c";
         }
@@ -333,6 +341,12 @@
                         <a class="nav-link" id="order-format-tab" data-toggle="tab" data-bs-toggle="tab" href="#order-format-settings"
                             role="tab" aria-controls="order-format-settings" aria-selected="false">
                             🔢 Order No Format
+                        </a>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link" id="jobcard-invoice-tab" data-toggle="tab" data-bs-toggle="tab" href="#jobcard-invoice-settings"
+                            role="tab" aria-controls="jobcard-invoice-settings" aria-selected="false">
+                            🧾 Job Card Invoice
                         </a>
                     </li>
                     <li class="nav-item" role="presentation">
@@ -1751,6 +1765,29 @@
                         </div>
                     </div>
 
+                    <!-- ================= JOB CARD INVOICE TAB ================= -->
+                    <div class="tab-pane fade" id="jobcard-invoice-settings" role="tabpanel" aria-labelledby="jobcard-invoice-tab">
+                        <div class="row">
+                            <div class="col-lg-4 col-sm-6 col-12">
+                                <div class="form-group">
+                                    <label class="fw-semibold">Vehicle Photo <span class="text-danger">*</span></label>
+                                    <select id="show_vehicle_photo" name="show_vehicle_photo" class="form-select">
+                                        <option value="1">On</option>
+                                        <option value="0">Off</option>
+                                    </select>
+                                    <small class="text-muted d-block mt-1">
+                                        When On, Vehicle Photo section will be shown in Job Card &amp; Invoice. When Off, Vehicle Photo will be hidden.
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="col-lg-12 mt-4">
+                                <a href="javascript:void(0);" class="btn btn-submit me-2" id="saveJobCardInvoiceSettings">
+                                    Save Job Card Invoice Settings
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- ================= EVENT CALENDAR TAB ================= -->
                     <div class="tab-pane fade" id="event-calendar-settings" role="tabpanel" aria-labelledby="event-calendar-tab">
                         <div class="row">
@@ -2073,6 +2110,7 @@
 
                             // Event Calendar & Layout Settings
                             $("#enable_event_calendar").val(to01(response.settings.enable_event_calendar, '1'));
+                            $("#show_vehicle_photo").val(to01(response.settings.show_vehicle_photo, '1'));
                             const posLayoutVal = response.settings.pos_layout || 'layout1';
                             $('input[name="pos_layout"][value="' + posLayoutVal + '"]').prop('checked', true).trigger('change');
                             $("#layout_logo_width").val(response.settings.logo_width ?? '');
@@ -3331,6 +3369,34 @@ toggleHRSubSections();
                     },
                     success: function(response) {
                         Swal.fire({ title: "Success!", text: response.message || "Sales settings updated successfully!", icon: "success", confirmButtonColor: "#ff9f43" });
+                    },
+                    error: function(xhr) {
+                        Swal.fire("Error!", (xhr.responseJSON && xhr.responseJSON.message) || "Something went wrong!", "error");
+                    },
+                    complete: function() {
+                        $button.removeClass("disabled").removeAttr("aria-disabled").html(defaultHtml);
+                    }
+                });
+            });
+
+            // ================== JOB CARD INVOICE SAVE ==================
+            $("#saveJobCardInvoiceSettings").on("click", function(e) {
+                e.preventDefault();
+                const $button = $(this);
+                const defaultHtml = $button.html();
+                const data = { show_vehicle_photo: $("#show_vehicle_photo").val() };
+                if (selectedSubAdminId) data.selectedSubAdminId = selectedSubAdminId;
+
+                $.ajax({
+                    url: "{{ route('jobcard-invoice-settings.update') }}",
+                    type: "POST",
+                    headers: { "Authorization": "Bearer " + authToken, "X-CSRF-TOKEN": "{{ csrf_token() }}" },
+                    data: data,
+                    beforeSend: function() {
+                        $button.addClass("disabled").attr("aria-disabled", "true").html('<span class="spinner-border spinner-border-sm me-1"></span>Saving...');
+                    },
+                    success: function(response) {
+                        Swal.fire({ title: "Success!", text: response.message || "Job Card Invoice settings updated successfully!", icon: "success", confirmButtonColor: "#ff9f43" });
                     },
                     error: function(xhr) {
                         Swal.fire("Error!", (xhr.responseJSON && xhr.responseJSON.message) || "Something went wrong!", "error");

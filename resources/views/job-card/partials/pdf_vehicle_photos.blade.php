@@ -1,7 +1,12 @@
 @php
-    $rawVehiclePhotos = is_array($jobCard->vehicle_photos ?? null)
-        ? $jobCard->vehicle_photos
-        : (json_decode($jobCard->vehicle_photos ?? '[]', true) ?: []);
+    $vpSetting = $setting ?? (isset($jobCard) && !empty($jobCard->branch_id) ? \App\Models\Setting::where('branch_id', $jobCard->branch_id)->first() : null) ?? \App\Models\Setting::first();
+    $showVehiclePhoto = $vpSetting ? (bool) ($vpSetting->show_vehicle_photo ?? true) : true;
+
+    $rawVehiclePhotos = $showVehiclePhoto
+        ? (is_array($jobCard->vehicle_photos ?? null)
+            ? $jobCard->vehicle_photos
+            : (json_decode($jobCard->vehicle_photos ?? '[]', true) ?: []))
+        : [];
 
     $resolvedVehiclePhotos = [];
     foreach ($rawVehiclePhotos as $photoPath) {
