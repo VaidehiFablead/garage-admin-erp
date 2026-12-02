@@ -243,7 +243,12 @@ class PlanController extends Controller
         }
 
         try {
-            $resp = \Illuminate\Support\Facades\Http::timeout(10)->post("{$superAdminBase}/api/razorpay/create-order", $payload);
+            $resp = \Illuminate\Support\Facades\Http::timeout(10)
+                ->withHeaders([
+                    'Accept' => 'application/json',
+                    'X-Tenant-Secret' => config('tenant.secret'),
+                ])
+                ->post("{$superAdminBase}/api/razorpay/create-order", $payload);
 
             if ($resp->successful() && !empty($resp->json('data'))) {
                 return response()->json([
@@ -252,10 +257,14 @@ class PlanController extends Controller
                 ]);
             }
 
+            $jsonError = $resp->json();
             return response()->json([
                 'success' => false,
-                'message' => $resp->json('message') ?? 'Failed to initialize payment gateway order.',
-                'error' => $resp->json(),
+                'message' => $resp->json('message') ?? ('Failed to initialize payment gateway order (HTTP ' . $resp->status() . ').'),
+                'error' => $jsonError ?? [
+                    'status' => $resp->status(),
+                    'body' => mb_substr(trim(strip_tags($resp->body())), 0, 200),
+                ],
             ], 400);
         } catch (\Throwable $e) {
             return response()->json([
@@ -287,7 +296,12 @@ class PlanController extends Controller
 
         try {
             // 1. Verify payment with Super Admin API
-            $verifyResp = \Illuminate\Support\Facades\Http::timeout(12)->post("{$superAdminBase}/api/razorpay/verify-payment", [
+            $verifyResp = \Illuminate\Support\Facades\Http::timeout(12)
+                ->withHeaders([
+                    'Accept' => 'application/json',
+                    'X-Tenant-Secret' => config('tenant.secret'),
+                ])
+                ->post("{$superAdminBase}/api/razorpay/verify-payment", [
                 'razorpay_order_id' => $validated['razorpay_order_id'],
                 'razorpay_payment_id' => $validated['razorpay_payment_id'],
                 'razorpay_signature' => $validated['razorpay_signature'],
