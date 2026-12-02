@@ -776,6 +776,7 @@ class JobCardController extends Controller
         $branchIdForModel = (int) (session('selectedSubAdminId') ?? ($user->branch_id ?? $user->id));
         $validated['model'] = $this->resolveModelId($validated['model_make'], $branchIdForModel);
         $validated['technician'] = $this->resolveTechnicianId($validated['technician'], $branchIdForModel);
+        $validated['category'] = $this->resolveCategoryName($validated['category'] ?? null, $branchIdForModel);
         $validated['remark'] = $validated['remark_printable'];
         // $validated['payment_method'] = $validated['paid_by'] ?? 'Cash';
         if ($action === 'generate_bill') {
@@ -1123,6 +1124,7 @@ class JobCardController extends Controller
         $branchIdForModel = (int) (session('selectedSubAdminId') ?? ($user->branch_id ?? $user->id));
         $validated['model'] = $this->resolveModelId($validated['model_make'], $branchIdForModel);
         $validated['technician'] = $this->resolveTechnicianId($validated['technician'], $branchIdForModel);
+        $validated['category'] = $this->resolveCategoryName($validated['category'] ?? null, $branchIdForModel);
         $validated['remark'] = $validated['remark_printable'];
         $validated['remark_printable'] = $request->remark_printable ?? '';
         $validated['remark_non_printable'] = $request->remark_non_printable ?? '';
@@ -2075,6 +2077,31 @@ class JobCardController extends Controller
         ]);
 
         return (string) $staff->id;
+    }
+
+    /**
+     * Resolve or create an AutoCarCategory record when a custom Job Category name is entered.
+     */
+    private function resolveCategoryName(?string $category, int $branchId): ?string
+    {
+        $trimmed = trim((string) $category);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (is_numeric($trimmed)) {
+            $byId = AutoCarCategory::find((int) $trimmed);
+            if ($byId) {
+                return $byId->name;
+            }
+        }
+
+        $cat = AutoCarCategory::firstOrCreate(
+            ['name' => $trimmed, 'branch_id' => $branchId],
+            ['is_deleted' => 0]
+        );
+
+        return $cat->name;
     }
 
     /**

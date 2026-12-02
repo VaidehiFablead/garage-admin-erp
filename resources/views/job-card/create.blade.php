@@ -647,15 +647,13 @@
                                 <div class="flex-grow-1">
                                     <select name="category" id="category"
                                         class="form-control @error('category') is-invalid @enderror">
+                                        <option value="">Select Category</option>
                                         @if ($carCategory->count() > 0)
-                                            <option value="">Select Category</option>
                                             @foreach ($carCategory as $category)
                                                 <option value="{{ $category->name }}" {{ old('category') == $category->name ? 'selected' : '' }}>
                                                     {{ $category->name }}
                                                 </option>
                                             @endforeach
-                                        @else
-                                            <option value="">No Categories Available</option>
                                         @endif
                                     </select>
                                     @error('category')
@@ -1304,6 +1302,14 @@
             // Technician - allow searching and quick-adding new technician on Enter
             $('#technician').select2({
                 placeholder: "Select or Add Technician",
+                allowClear: true,
+                width: '100%',
+                tags: true
+            });
+
+            // Job Category - allow searching and quick-adding new category on Enter
+            $('#category').select2({
+                placeholder: "Select or Add Category",
                 allowClear: true,
                 width: '100%',
                 tags: true

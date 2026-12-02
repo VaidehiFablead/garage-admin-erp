@@ -692,9 +692,13 @@
             </table>
 
             @php
-                $vehiclePhotos = is_array($jobCard->vehicle_photos)
-                    ? $jobCard->vehicle_photos
-                    : (json_decode($jobCard->vehicle_photos ?? '[]', true) ?: []);
+                $vpSetting = $setting ?? (!empty($jobCard->branch_id) ? \App\Models\Setting::where('branch_id', $jobCard->branch_id)->first() : null) ?? \App\Models\Setting::first();
+                $showVehiclePhoto = $vpSetting ? (bool) ($vpSetting->show_vehicle_photo ?? true) : true;
+                $vehiclePhotos = $showVehiclePhoto
+                    ? (is_array($jobCard->vehicle_photos)
+                        ? $jobCard->vehicle_photos
+                        : (json_decode($jobCard->vehicle_photos ?? '[]', true) ?: []))
+                    : [];
             @endphp
             @if (!empty($vehiclePhotos))
                 <div style="margin-top: 12px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc;">

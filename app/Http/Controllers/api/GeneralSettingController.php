@@ -17,6 +17,7 @@ class GeneralSettingController extends Controller
     
     public function show(Request $request)
     {
+        self::ensureVehiclePhotoColumnExist();
         $authUser = Auth::guard('api')->user();
 
         // Default: take branch from logged-in user
@@ -853,6 +854,68 @@ class GeneralSettingController extends Controller
         return response()->json([
             'status'   => true,
             'message'  => 'Layout settings updated successfully',
+            'settings' => $settings,
+        ]);
+    }
+
+    /**
+     * Ensure show_vehicle_photo column exists in tenant settings table.
+     */
+    public static function ensureVehiclePhotoColumnExist(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasColumn('settings', 'show_vehicle_photo')) {
+                \Illuminate\Support\Facades\DB::statement('ALTER TABLE `settings` ADD COLUMN `show_vehicle_photo` TINYINT(1) NOT NULL DEFAULT 1');
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Could not add show_vehicle_photo column: ' . $e->getMessage());
+        }
+    }
+
+    public function updateJobCardInvoiceSettings(Request $request)
+    {
+        self::ensureVehiclePhotoColumnExist();
+
+        $user         = Auth::guard('api')->user();
+        $role         = $user->role;
+        $userBranchId = $user->id;
+
+        $selectedSubAdminId = $request->selectedSubAdminId;
+        if ($selectedSubAdminId === 'null' || $selectedSubAdminId === null || $selectedSubAdminId === '') {
+            $selectedSubAdminId = null;
+        }
+
+        if ($role === 'admin' && !empty($selectedSubAdminId)) {
+            $subAdmin = User::where('id', $selectedSubAdminId)->first();
+            $selectedSubAdminId = $subAdmin ? $subAdmin->id : $userBranchId;
+        } else {
+            $selectedSubAdminId = $userBranchId;
+        }
+
+        $validator = Validator::make($request->all(), [
+            'show_vehicle_photo' => 'required|in:0,1',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $settings = Setting::firstOrNew(['branch_id' => $selectedSubAdminId]);
+        $settings->show_vehicle_photo = (int) $request->input('show_vehicle_photo', 1);
+        $settings->save();
+
+        return response()->json([
+            'status'   => true,
+            'message'  => 'Job Card Invoice settings updated successfully',
             'settings' => $settings,
         ]);
     }

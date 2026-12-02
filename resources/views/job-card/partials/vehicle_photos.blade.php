@@ -1,12 +1,18 @@
 @php
+    $vpUser = auth()->user();
+    $vpBranchId = session('selectedSubAdminId') ?? ($vpUser?->branch_id ?? ($vpUser?->id ?? 1));
+    $vpSetting = $setting ?? (\App\Models\Setting::where('branch_id', $vpBranchId)->first() ?? \App\Models\Setting::first());
+    $showVehiclePhoto = $vpSetting ? (bool) ($vpSetting->show_vehicle_photo ?? true) : true;
+
     $existingVehiclePhotos = [];
-    if (isset($jobCard) && !empty($jobCard->vehicle_photos)) {
+    if ($showVehiclePhoto && isset($jobCard) && !empty($jobCard->vehicle_photos)) {
         $existingVehiclePhotos = is_array($jobCard->vehicle_photos)
             ? $jobCard->vehicle_photos
             : (json_decode($jobCard->vehicle_photos, true) ?: []);
     }
 @endphp
 
+@if ($showVehiclePhoto)
 <div class="card border mt-3 mb-2 shadow-none" id="vehiclePhotoSection">
     <div class="card-body p-3">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
@@ -310,3 +316,4 @@
         };
     })();
 </script>
+@endif
