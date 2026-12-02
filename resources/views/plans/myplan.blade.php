@@ -44,6 +44,17 @@
         color: #212529 !important;
         transform: scale(1.08);
     }
+
+    #renewPlanModal,
+    #upgradePlanModal,
+    #planHistoryModal,
+    #invoicesListModal {
+        z-index: 10050 !important;
+    }
+
+    .modal-backdrop {
+        z-index: 10040 !important;
+    }
 </style>
 <div class="content">
     <div class="page-header d-flex justify-content-between align-items-center mb-4">
@@ -600,6 +611,15 @@
     const currentPlanId = {{ $plan->id ?? 'null' }};
     const currentRenewalPrice = {{ (float) $renewalPrice }};
     const currentBillingDuration = '{{ $plan->duration ?? "year" }}';
+
+    document.addEventListener('DOMContentLoaded', function () {
+        ['renewPlanModal', 'upgradePlanModal', 'planHistoryModal', 'invoicesListModal'].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (el && el.parentNode !== document.body) {
+                document.body.appendChild(el);
+            }
+        });
+    });
 
     // Helper for SweetAlert
     function notifyAlert(icon, title, text, callback = null) {
