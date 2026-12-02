@@ -222,13 +222,25 @@ class PlanController extends Controller
         $tenant = tenant();
         $clientId = $tenant['client_id'] ?? null;
         $apiUrl = config('tenant.api_url');
-        $superAdminBase = preg_replace('#/api/tenant/?$#i', '', $apiUrl);
+        $superAdminBase = preg_replace('#/api/tenant/?$#i', '', (string) $apiUrl);
+        if (empty($superAdminBase)) {
+            $host = $request->getHost();
+            $superAdminBase = ($host && !in_array($host, ['localhost', '127.0.0.1', '::1'], true) && !str_ends_with($host, '.test'))
+                ? 'https://admin-products.fableadtech.com/services/public'
+                : 'http://127.0.0.1:8000';
+        }
 
         $user = auth()->user();
+        // Note: admin_products /api/razorpay/create-order skips creating $transaction when payment_type === 'renewal'
+        // and then references $transaction->id, causing a 500 Server Error. Using 'plan_renewal' creates the pending
+        // transaction cleanly; verifyRazorpayPayment then calls /api/tenant/record-renewal to finalize the renewal.
+        $apiPaymentType = $validated['payment_type'] === 'renewal' ? 'plan_renewal' : $validated['payment_type'];
+
         $payload = [
             'amount' => (float) $validated['amount'],
             'client_id' => $clientId,
-            'payment_type' => $validated['payment_type'],
+            'domain' => $tenant['domain'] ?? $request->getHost(),
+            'payment_type' => $apiPaymentType,
             'name' => $tenant['client_name'] ?? $user->name,
             'email' => $user->email,
             'contact' => $user->mobile ?? $user->phone ?? '',
@@ -299,7 +311,14 @@ class PlanController extends Controller
         $tenant = tenant();
         $clientId = $tenant['client_id'] ?? null;
         $apiUrl = config('tenant.api_url');
-        $superAdminBase = preg_replace('#/api/tenant/?$#i', '', $apiUrl);
+        $superAdminBase = preg_replace('#/api/tenant/?$#i', '', (string) $apiUrl);
+        if (empty($superAdminBase)) {
+            $host = $request->getHost();
+            $superAdminBase = ($host && !in_array($host, ['localhost', '127.0.0.1', '::1'], true) && !str_ends_with($host, '.test'))
+                ? 'https://admin-products.fableadtech.com/services/public'
+                : 'http://127.0.0.1:8000';
+        }
+        $apiPaymentType = $validated['payment_type'] === 'renewal' ? 'plan_renewal' : $validated['payment_type'];
 
         try {
             // 1. Verify payment with Super Admin API
@@ -313,7 +332,8 @@ class PlanController extends Controller
                 'razorpay_payment_id' => $validated['razorpay_payment_id'],
                 'razorpay_signature' => $validated['razorpay_signature'],
                 'client_id' => $clientId,
-                'payment_type' => $validated['payment_type'],
+                'domain' => $tenant['domain'] ?? $request->getHost(),
+                'payment_type' => $apiPaymentType,
                 'amount' => $validated['amount'],
                 'billing_cycle' => $validated['billing_cycle'] ?? null,
             ]);
@@ -383,6 +403,41 @@ class PlanController extends Controller
                     \App\Models\User::where('role', 'admin')->orWhere('id', auth()->id())->update([
                         'plan_id' => $currentPlan->id,
                     ]);
+                }
+
+                // 4. Sync renewal record, expiry_date, and GST transaction breakdown in admin_products
+                try {
+                    $recordResp = \Illuminate\Support\Facades\Http::timeout(10)
+                        ->withHeaders([
+                            'Accept' => 'application/json',
+                            'X-Tenant-Secret' => config('tenant.secret'),
+                        ])
+                        ->post("{$superAdminBase}/api/tenant/record-renewal", [
+                            'client_id' => $clientId,
+                            'domain' => $tenant['domain'] ?? $request->getHost(),
+                            'amount' => $validated['amount'],
+                            'payment_method' => 'Razorpay',
+                            'razorpay_order_id' => $validated['razorpay_order_id'],
+                            'razorpay_payment_id' => $validated['razorpay_payment_id'],
+                            'billing_cycle' => $cycle,
+                            'start_date' => $renewalStartDate,
+                            'end_date' => $newEndDate,
+                            'plan_name' => $currentPlan?->name,
+                            'notes' => 'Plan renewed via Garage ERP Razorpay Checkout',
+                        ]);
+
+                    if (!$recordResp->successful()) {
+                        \Illuminate\Support\Facades\Log::warning('Super Admin record-renewal returned non-200', [
+                            'status' => $recordResp->status(),
+                            'body' => $recordResp->json() ?? $recordResp->body(),
+                        ]);
+                    }
+                } catch (\Throwable $recordEx) {
+                    \Illuminate\Support\Facades\Log::warning('Super Admin record-renewal call failed: ' . $recordEx->getMessage());
+                }
+
+                if ($tenant && !empty($tenant['domain'])) {
+                    app(\App\Services\Tenancy\TenantManager::class)->forgetCachedHost($tenant['domain']);
                 }
             } elseif ($validated['payment_type'] === 'upgrade' && !empty($validated['membership_id'])) {
                 // Fetch the upgraded membership info
