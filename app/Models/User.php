@@ -148,11 +148,22 @@ public function plan()
         $warningStartDate = $endDate->copy()->subDays($warningDays);
 
         if ($today->gt($endDate)) {
+            if ($plan->is_active) {
+                $plan->is_active = 0;
+                $plan->save();
+            }
+
             return [
                 'status' => 'expired',
                 'message' => 'Your subscription plan has expired. Please renew your plan to continue using the system.',
                 'end_date' => $endDate->format('d-m-Y'),
             ];
+        }
+
+        // If subscription has been renewed/extended, auto-reactivate the plan
+        if (! $plan->is_active && $today->lte($endDate)) {
+            $plan->is_active = 1;
+            $plan->save();
         }
 
         if ($today->gte($warningStartDate)) {
