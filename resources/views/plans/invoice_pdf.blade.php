@@ -370,6 +370,20 @@
                             <td class="sep">:</td>
                             <td class="val">{{ $customer['email'] ?: '-' }}</td>
                         </tr>
+                        @if(!empty($plan->gst_number))
+                        <tr>
+                            <td class="lbl">GSTIN</td>
+                            <td class="sep">:</td>
+                            <td class="val" style="font-weight: bold;">{{ $plan->gst_number }}</td>
+                        </tr>
+                        @endif
+                        @if(!empty($plan->state))
+                        <tr>
+                            <td class="lbl">Place of Supply</td>
+                            <td class="sep">:</td>
+                            <td class="val">{{ $plan->state }}</td>
+                        </tr>
+                        @endif
                     </table>
                 </td>
 
@@ -423,16 +437,28 @@
             </tr>
         </table>
 
+        @php
+            $hasGst = (bool)($plan->is_gst || ($plan->gst_type ?? '') === 'withGst' || (!empty($plan->tax_amount) && (float)$plan->tax_amount > 0));
+            $baseVal = (float)($plan->base_amount ?: ($plan->price ?: 0));
+            $taxVal = (float)($plan->tax_amount ?: ($plan->gst_amount ?: 0));
+            $totalVal = (float)($plan->total_amount ?: round($baseVal + $taxVal, 2));
+            $gstRateVal = (float)($plan->gst_rate ?: ($plan->gst_percentage ?: 0));
+        @endphp
         <!-- Plan Items Table -->
         <table class="items-table">
             <thead>
                 <tr>
-                    <th style="width: 6%;">SR NO</th>
-                    <th style="width: 38%; text-align: left; padding-left: 8px;">PRODUCT / PLAN DESCRIPTION</th>
-                    <th style="width: 14%;">BILLING CYCLE</th>
-                    <th style="width: 14%;">PRICE<br><span style="font-size: 7.5px; font-weight: normal; text-transform: none;">(Selling Price)</span></th>
-                    <th style="width: 14%;">RENEWAL AMOUNT<br><span style="font-size: 7.5px; font-weight: normal; text-transform: none;">(After Billing Cycle)</span></th>
-                    <th style="width: 14%;">TOTAL AMOUNT</th>
+                    <th style="width: 5%;">SR NO</th>
+                    <th style="width: {{ $hasGst ? '32%' : '38%' }}; text-align: left; padding-left: 8px;">PRODUCT / PLAN DESCRIPTION</th>
+                    <th style="width: 12%;">BILLING CYCLE</th>
+                    <th style="width: 13%;">PRICE<br><span style="font-size: 7.5px; font-weight: normal; text-transform: none;">(Base Price)</span></th>
+                    @if($hasGst)
+                        <th style="width: 10%;">GST RATE</th>
+                        <th style="width: 12%;">TAX AMOUNT</th>
+                    @else
+                        <th style="width: 15%;">RENEWAL AMOUNT<br><span style="font-size: 7.5px; font-weight: normal; text-transform: none;">(After Cycle)</span></th>
+                    @endif
+                    <th style="width: 16%;">TOTAL AMOUNT</th>
                 </tr>
             </thead>
             <tbody>
@@ -450,13 +476,22 @@
                         {{ $plan->duration ?? 'Monthly' }}
                     </td>
                     <td style="text-align: center; font-weight: bold;">
-                        <span class="rupee">&#8377;</span>{{ number_format($plan->price ?? $plan->total_amount ?? 0, 2) }}
+                        <span class="rupee">&#8377;</span>{{ number_format($baseVal, 2) }}
                     </td>
-                    <td style="text-align: center; font-weight: bold;">
-                        <span class="rupee">&#8377;</span>{{ number_format($plan->renewal_price ?? $plan->total_amount ?? $plan->price ?? 0, 2) }}
-                    </td>
+                    @if($hasGst)
+                        <td style="text-align: center; font-weight: bold;">
+                            {{ $gstRateVal }}%
+                        </td>
+                        <td style="text-align: center; font-weight: bold;">
+                            <span class="rupee">&#8377;</span>{{ number_format($taxVal, 2) }}
+                        </td>
+                    @else
+                        <td style="text-align: center; font-weight: bold;">
+                            <span class="rupee">&#8377;</span>{{ number_format($plan->renewal_price ?? $baseVal, 2) }}
+                        </td>
+                    @endif
                     <td style="text-align: center; font-weight: bold; font-size: 10.5px;">
-                        <span class="rupee">&#8377;</span>{{ number_format($plan->total_amount ?? $plan->price ?? 0, 2) }}
+                        <span class="rupee">&#8377;</span>{{ number_format($totalVal, 2) }}
                     </td>
                 </tr>
             </tbody>
@@ -464,8 +499,19 @@
 
         <!-- Total Bar -->
         <div class="total-container">
+            @if($hasGst && $taxVal > 0)
+                <div style="float: left; font-size: 8.5px; color: #475569; text-align: left; padding: 4px 0;">
+                    Tax Summary: Base ₹{{ number_format($baseVal, 2) }} + GST ({{ $gstRateVal }}%) ₹{{ number_format($taxVal, 2) }}
+                    @if(!empty($plan->cgst_amount) && !empty($plan->sgst_amount))
+                        [CGST: ₹{{ number_format($plan->cgst_amount, 2) }} + SGST: ₹{{ number_format($plan->sgst_amount, 2) }}]
+                    @elseif(!empty($plan->igst_amount))
+                        [IGST: ₹{{ number_format($plan->igst_amount, 2) }}]
+                    @endif
+                </div>
+            @endif
             <span class="total-label">TOTAL AMOUNT (INR):</span>
-            <span class="total-box"><span class="rupee">&#8377;</span>{{ number_format($plan->total_amount ?? $plan->price ?? 0, 2) }}</span>
+            <span class="total-box"><span class="rupee">&#8377;</span>{{ number_format($totalVal, 2) }}</span>
+            <div style="clear: both;"></div>
         </div>
 
         <!-- Featured Modules Card -->
