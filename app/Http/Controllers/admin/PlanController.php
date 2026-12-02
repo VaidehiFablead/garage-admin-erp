@@ -258,6 +258,13 @@ class PlanController extends Controller
             }
 
             $jsonError = $resp->json();
+            \Log::error('Super Admin Razorpay create-order failed', [
+                'url' => "{$superAdminBase}/api/razorpay/create-order",
+                'client_id' => $clientId,
+                'status' => $resp->status(),
+                'response' => $jsonError ?? mb_substr(trim(strip_tags($resp->body())), 0, 300),
+            ]);
+
             return response()->json([
                 'success' => false,
                 'message' => $resp->json('message') ?? ('Failed to initialize payment gateway order (HTTP ' . $resp->status() . ').'),
