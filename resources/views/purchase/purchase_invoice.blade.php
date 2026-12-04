@@ -78,17 +78,30 @@
             max-width: 300px;
         }
 
+        .mobile-purchase-cards {
+            display: none;
+        }
+
         /* Adjust columns for mobile, keep same layout */
         @media (max-width: 767px) {
+            .content {
+                padding: 12px 10px 95px !important;
+            }
+
+            .card .card-body {
+                padding: 12px !important;
+            }
+
             .page-header {
                 flex-direction: column;
                 align-items: flex-start !important;
+                margin-bottom: 12px !important;
             }
 
             .page-btn {
-                display: grid !important;
-                grid-template-columns: repeat(3, 1fr) !important;
-                gap: 5px !important;
+                display: flex !important;
+                flex-wrap: wrap !important;
+                gap: 8px !important;
                 width: 100% !important;
                 margin-top: 10px !important;
             }
@@ -96,29 +109,26 @@
             .page-btn a,
             .page-btn button {
                 margin: 0 !important;
-                padding: 8px 2px !important;
-                font-size: 11px !important;
-                display: flex !important;
+                padding: 8px 10px !important;
+                font-size: 12px !important;
+                display: inline-flex !important;
                 align-items: center;
                 justify-content: center;
+                gap: 5px;
                 text-align: center;
-                width: 100% !important;
-                white-space: normal !important;
-                line-height: 1.1;
-            }
-
-            /* Fix: remove horizontal scroll and align all sections to same width */
-            .card-body {
-                padding-left: 8px !important;
-                padding-right: 8px !important;
+                flex: 1 1 calc(50% - 8px) !important;
+                min-height: 38px;
+                white-space: nowrap !important;
+                line-height: 1.2;
+                border-radius: 8px;
             }
 
             .invoice-box {
-                overflow-x: hidden !important;
+                overflow-x: visible !important;
+                margin: 8px auto !important;
                 width: 100% !important;
                 max-width: 100% !important;
                 padding: 0 !important;
-                margin: 0 !important;
             }
 
             .download_pdf {
@@ -126,42 +136,165 @@
                 overflow-x: hidden !important;
             }
 
-            /* Header row (logo + Invoice title) — match product table width */
-            .invoice-box .row.mb-4 {
+            .invoice-box > .row.mb-4 {
+                align-items: center !important;
+                margin-bottom: 6px !important;
                 width: 100% !important;
                 margin-left: 0 !important;
                 margin-right: 0 !important;
             }
 
-            /* Info table — stack columns vertically on mobile */
+            .invoice-box > hr {
+                margin: 8px 0 !important;
+            }
+
+            .invoice-box > .row.mb-4 h1 {
+                font-size: 20px !important;
+                line-height: 1.2;
+            }
+
+            .invoice-box > .row.mb-4 h4 {
+                font-size: 13px !important;
+                color: #64748b;
+                margin-top: 2px !important;
+                margin-bottom: 0 !important;
+            }
+
             .info-table {
+                margin-bottom: 8px !important;
                 width: 100% !important;
             }
 
-            .info-table tr {
-                display: flex !important;
-                flex-direction: column !important;
-                width: 100% !important;
-            }
-
-            .info-column {
-                width: 100% !important;
+            .info-table,
+            .info-table tbody,
+            .info-table > tbody > tr {
                 display: block !important;
+                width: 100% !important;
+            }
+
+            .info-table > tbody > tr > td.info-column {
+                display: block !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 8px 10px !important;
+                margin-bottom: 6px !important;
+                background: #f8fafc;
+                border: 1px solid #e2e8f0;
+                border-radius: 10px;
+                line-height: 1.4 !important;
                 box-sizing: border-box !important;
             }
 
-            /* Product table — full width, allow horizontal scroll within */
-            .product-table {
-                width: 100% !important;
-                display: block !important;
-                overflow-x: auto !important;
+            .info-table > tbody > tr > td.info-column > div:first-child {
+                line-height: 22px !important;
+                margin-bottom: 2px !important;
+                font-size: 13px !important;
             }
 
-            /* Return table — same */
-            .return-table {
-                width: 100% !important;
+            .info-table > tbody > tr > td.info-column table {
+                font-size: 12px !important;
+                line-height: 1.35 !important;
+            }
+
+            .info-table > tbody > tr > td.info-column:last-child {
+                margin-bottom: 2px !important;
+            }
+
+            .product-table {
+                display: none !important;
+            }
+
+            .mobile-purchase-cards {
                 display: block !important;
-                overflow-x: auto !important;
+                margin: 10px 0 14px;
+            }
+
+            .mobile-purchase-card {
+                background: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 10px;
+                padding: 10px 12px;
+                margin-bottom: 10px;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            }
+
+            .mobile-purchase-top {
+                display: flex;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .mobile-purchase-img {
+                width: 44px;
+                height: 44px;
+                border-radius: 8px;
+                object-fit: cover;
+                flex-shrink: 0;
+                border: 1px solid #e2e8f0;
+            }
+
+            .mobile-purchase-label {
+                display: block;
+                font-size: 10.5px;
+                font-weight: 600;
+                color: #64748b;
+                line-height: 1.2;
+                margin-bottom: 2px;
+            }
+
+            .mobile-purchase-title {
+                font-size: 13px;
+                font-weight: 600;
+                color: #1e293b;
+                line-height: 1.3;
+                word-break: break-word;
+            }
+
+            .mobile-purchase-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 6px 10px;
+                margin-top: 8px;
+                padding-top: 8px;
+                border-top: 1px dashed #e2e8f0;
+            }
+
+            .mobile-purchase-field {
+                min-width: 0;
+            }
+
+            .mobile-purchase-val {
+                display: block;
+                font-size: 12px;
+                font-weight: 600;
+                color: #1e293b;
+                line-height: 1.3;
+                word-break: break-word;
+            }
+
+            .mobile-purchase-bottom {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-top: 8px;
+                padding-top: 6px;
+                border-top: 1px dashed #e2e8f0;
+                font-size: 12px;
+            }
+
+            .mobile-purchase-total {
+                font-size: 14px;
+                font-weight: 700;
+                color: #1b2850;
+            }
+
+            .return-history-section {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .summary-spacer-col {
+                display: none !important;
             }
 
             .card-sales-split {
@@ -189,22 +322,73 @@
             .invoice-box h4,
             .invoice-box h5 {
                 font-size: 12px;
-                line-height: 1.2;
+                line-height: 1.35;
             }
 
-            /* Ensure Product Name column has enough space on mobile */
-            .invoice-box table tr.heading td:first-child,
-            .invoice-box table tr.details td:first-child {
-                min-width: 200px !important;
+            .total-order {
+                margin-top: 0 !important;
+                margin-bottom: 12px !important;
+            }
+
+            .total-order ul {
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .total-order ul li {
+                padding: 7px 10px !important;
+                margin-bottom: 0 !important;
+                min-height: auto !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+            }
+
+            .total-order ul li h4,
+            .total-order ul li h5 {
+                font-size: 13px !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                line-height: 1.35 !important;
+                background: transparent !important;
+                width: auto !important;
+            }
+
+            .thank-you-box {
+                margin-top: 24px !important;
+                margin-bottom: 10px !important;
+            }
+
+            .thank-you-box h2 {
+                font-size: 18px !important;
+            }
+
+            .thank-you-box p {
+                font-size: 13px !important;
             }
 
             .logo_img {
-                max-width: 130px;
+                max-width: 110px;
                 height: auto;
             }
 
             font {
-                line-height: 22px !important;
+                line-height: 20px !important;
+            }
+
+            :root[data-theme="dark"] .info-table > tbody > tr > td.info-column,
+            :root[data-theme="dark"] .mobile-purchase-card {
+                background: #1e293b !important;
+                border-color: #334155 !important;
+            }
+
+            :root[data-theme="dark"] .mobile-purchase-title,
+            :root[data-theme="dark"] .mobile-purchase-val,
+            :root[data-theme="dark"] .mobile-purchase-total {
+                color: #f8fafc !important;
+            }
+
+            :root[data-theme="dark"] .mobile-purchase-label {
+                color: #94a3b8 !important;
             }
         }
     </style>
@@ -407,6 +591,52 @@
                             </tbody>
                         </table>
 
+                        <!-- Mobile App-Style Purchase Item Cards -->
+                        <div class="mobile-purchase-cards">
+                            <div style="font-size: 13px; font-weight: 700; color: #7367F0; margin-bottom: 8px;">
+                                Items ({{ count($invoice->products) }})
+                            </div>
+                            @foreach ($invoice->products as $product)
+                                <div class="mobile-purchase-card">
+                                    <div class="mobile-purchase-top">
+                                        <img src="{{ $product['product_image'] }}" alt="img" class="mobile-purchase-img">
+                                        <div class="flex-grow-1" style="min-width: 0;">
+                                            <span class="mobile-purchase-label">Item Name</span>
+                                            <div class="mobile-purchase-title">{{ $product['product_name'] }}</div>
+                                        </div>
+                                    </div>
+                                    <div class="mobile-purchase-grid">
+                                        <div class="mobile-purchase-field">
+                                            <span class="mobile-purchase-label">Qty</span>
+                                            <span class="mobile-purchase-val">{{ $product['quantity'] }}</span>
+                                        </div>
+                                        <div class="mobile-purchase-field">
+                                            <span class="mobile-purchase-label">Price</span>
+                                            <span class="mobile-purchase-val">{{ $currencySymbol }}{{ number_format($product['price'], 2) }}</span>
+                                        </div>
+                                        @if (($product['discount_amount'] ?? 0) > 0)
+                                            <div class="mobile-purchase-field">
+                                                <span class="mobile-purchase-label">Discount</span>
+                                                <span class="mobile-purchase-val">{{ $currencySymbol }}{{ number_format($product['discount_amount'], 2) }}</span>
+                                            </div>
+                                        @endif
+                                        @if ($hasGST && ($product['product_gst_total'] ?? 0) > 0)
+                                            <div class="mobile-purchase-field">
+                                                <span class="mobile-purchase-label">Tax</span>
+                                                <span class="mobile-purchase-val">{{ $currencySymbol }}{{ number_format($product['product_gst_total'], 2) }}</span>
+                                            </div>
+                                        @endif
+                                    </div>
+                                    <div class="mobile-purchase-bottom">
+                                        <span class="mobile-purchase-label mb-0">Total</span>
+                                        <div class="mobile-purchase-total">
+                                            {{ $currencySymbol }}{{ number_format($product['total'], 2) }}
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+
                         <!-- ✅ Return History Section -->
                         @if (isset($invoice->purchase_returns) && count($invoice->purchase_returns) > 0)
                             @php
@@ -477,7 +707,7 @@
                     </div>
 
                     <div class="row">
-                        <div class="col-lg-6"></div>
+                        <div class="col-lg-6 summary-spacer-col"></div>
                         <div class="col-lg-6">
                             <div class="total-order w-100 max-widthauto m-auto mb-4">
                                 @php
@@ -589,7 +819,7 @@
                             </div>
                         </div>
                     </div>
-                    <div style="text-align: center; margin-top: 100px;">
+                    <div class="thank-you-box" style="text-align: center; margin-top: 100px;">
                         <h2 style="color: #7367F0; font-size: 24px; margin-bottom: 10px;">Thank You for Your Business!</h2>
                         <p style="font-size: 16px; color: #555;">We appreciate your business and hope to serve you again
                             soon.</p>
